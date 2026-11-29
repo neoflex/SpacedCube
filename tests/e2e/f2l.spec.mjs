@@ -26,6 +26,7 @@ test('F2L: Solved, compare with the algorithm, then Yes or Longer', async ({ pag
   await expect(cmp).toContainText('Did you solve it like this, or in 3 moves or fewer?');
   await expect(cmp.locator('.alg')).toHaveText("F' U' F");
   expect(await focused(page), 'focus on Yes').toBe('cmp-yes');
+  await expect(page.locator('#scramble-text'), 'the scramble is hidden meanwhile').toHaveCount(0);
   await page.evaluate(AXE);
   const res = await page.evaluate((tags) => window['axe'].run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] }), TAGS);
   expect(res.violations.map((v) => v.id), 'accessibility (axe)').toEqual([]);

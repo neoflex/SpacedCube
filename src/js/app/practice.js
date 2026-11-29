@@ -118,7 +118,8 @@ export function cancelCompare() {
   c.compare = false; render(); focusSoon('[data-action="grade"][data-ok="1"]');
 }
 
-// The comparison step: the algorithm and its move count, then Yes or Longer.
+// The comparison step: the algorithm and its move count, then Yes or Longer. The scramble and its
+// instructions are hidden meanwhile, so the only moves on screen are the ones to compare with.
 function compareView() {
   const alg = algFor(S.current.id), n = K.turnCount(alg);
   return `<div class="compare" role="group" aria-labelledby="cmp-q">
@@ -400,9 +401,9 @@ export function practiceView() {
       ${!due && !current.isNew && !current.picked && !current.speed ? `<div class="newflag">${ICON.clock}<p><b>Nothing is due right now.</b>${status.wait ? ` The next case comes due <span class="due-wait">${status.wait}</span>.` : ''} Extra practice keeps you sharp, but levels only rise after a gap, so this is a good moment to stop.</p></div>` : ''}
       ${current.isNew ? `<div class="newflag">${ICON.star}<p><b>New case: ${esc(label(id))}.</b> Learn the algorithm below, then scramble and try it.</p></div>` : ''}
       ${current.picked ? `<div class="newflag">${ICON.target}<p>You picked <b>${esc(label(id))}</b> from its details. After this attempt, practice goes back to the usual order.</p></div>` : ''}
-      ${S.paused ? pausedView() : `<p class="scramble" id="scramble-text" tabindex="-1"><span class="sr-only">Scramble: </span>${moves}</p>
+      ${S.paused ? pausedView() : current.compare ? '' : `<p class="scramble" id="scramble-text" tabindex="-1"><span class="sr-only">Scramble: </span>${moves}</p>
       <p class="hint">Hold yellow on top and green in front, apply the scramble to a solved cube, then ${solveText}.</p>
-      ${current.compare ? '' : answerView()}`}
+      ${answerView()}`}
       <div class="thumbbar">
         ${S.paused ? `<button type="button" class="nextbtn" id="next-btn" data-action="next">Next scramble ${ICON.next} ${kbd('→')}</button>`
           : current.speed && current.timer.phase !== 'done' ? timerBar() : current.compare ? `${current.speed ? timeResult() : ''}${compareView()}` : `${current.speed ? timeResult() : ''}<div class="grades" role="group" aria-label="How did it go?">
