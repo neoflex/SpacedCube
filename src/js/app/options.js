@@ -102,7 +102,7 @@ export function optionsView() {
       ${S.dataMsg ? `<p class="msg ${S.dataMsg.ok ? 'ok' : 'err'}">${esc(S.dataMsg.text)}</p>` : ''}
     </section>
     ${CONFIG.staging ? stagingTools() : ''}
-    <p class="muted" style="font-size:13px">${C.kind === 'pll' ? 'PLL algorithms are the widely used standard set; a closing U turn is included where the algorithm needs one.' : C.kind === 'f2l' ? 'F2L covers the front-right slot. The 41 cases are every position of its corner and edge, numbered by group; each algorithm is the shortest of the widely used ones for its case. Many people solve F2L their own way: any solution as short counts as Got it.' : 'OLL algorithms and case numbers follow <a href="https://jperm.net/algs/oll">jperm.net/algs/oll</a>.'} Every case diagram and scramble on this page is computed from the algorithms by a cube simulator.</p>
+    <p class="muted" style="font-size:13px">${C.kind === 'pll' ? 'PLL algorithms are the widely used standard set; a closing U turn is included where the algorithm needs one.' : C.kind === 'f2l' ? 'F2L covers the front-right slot. The 41 cases are every position of its corner and edge, numbered by group; each algorithm is a short solution from R, U and F triggers. Many people solve F2L their own way: any solution as short counts as Got it.' : 'OLL algorithms and case numbers follow <a href="https://jperm.net/algs/oll">jperm.net/algs/oll</a>.'} Every case diagram and scramble on this page is computed from the algorithms by a cube simulator.</p>
     <p class="muted version" style="font-size:13px">${versionText()}</p>
   </div>`;
 }
