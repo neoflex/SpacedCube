@@ -13,8 +13,10 @@ export function renderDialog() {
   const box = document.getElementById('dlg');
   if (S.dialogId == null) { box.innerHTML = ''; return; }
   const id = S.dialogId, c = C.CASES[id], cs = state.cases[id];
-  const hist = cs.hist ? cs.hist.split('').map((h) => `<i class="h${h}" title="${h === '1' ? 'Got it' : 'Missed'}"></i>`).join('') : '';
-  const histText = cs.hist ? cs.hist.split('').map((h) => (h === '1' ? 'got it' : 'missed')).join(', ') : '';
+  // '2': an F2L pair solved with more moves than the algorithm.
+  const HIST = { 1: 'Got it', 0: 'Missed', 2: 'Longer' };
+  const hist = cs.hist ? cs.hist.split('').map((h) => `<i class="h${h}" title="${HIST[h]}"></i>`).join('') : '';
+  const histText = cs.hist ? cs.hist.split('').map((h) => HIST[h].toLowerCase()).join(', ') : '';
   const custom = state.custom[id] || '';
   const inputVal = S.algDraft != null ? S.algDraft : custom;
   const msg = S.algMsg;

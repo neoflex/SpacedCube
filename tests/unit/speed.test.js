@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sets, turnCount, speedOf, addTime, median, migrate, TIMES_KEPT, RATED_AFTER } from '../../src/js/core/index.js';
+import { sets, turnCount, speedOf, addTime, median, migrate, TIMES_KEPT, RATED_AFTER, SCHEMA_VERSION } from '../../src/js/core/index.js';
 
 const C = sets.PLL;
 const DAY = 24 * 3600 * 1000;
@@ -50,7 +50,7 @@ test('only the last 5 solves count, and the last 12 are kept', () => {
 test('version 1 states are upgraded: every case gets an empty time list, Speed starts closed', () => {
   const v1 = { rep: 40, cases: { T: { active: true, level: 8, n: 30, ok: 28 } }, settings: { pool: 2 } };
   const s = migrate(v1);
-  assert.equal(s.v, 2);
+  assert.equal(s.v, SCHEMA_VERSION);
   assert.deepEqual(s.cases.T.times, []);
   assert.equal(s.cases.T.level, 8);
   assert.equal(s.speedOpen, false);

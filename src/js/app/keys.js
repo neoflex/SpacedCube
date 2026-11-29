@@ -4,7 +4,7 @@ import { S } from './state.js';
 import { target } from './util.js';
 import { viewerKey } from './viewer3d.js';
 import { closeDialog } from './dialog.js';
-import { askReveal, confirmReveal, askHint, showCaseOnly, cancelAsk, gradeCurrent, doUndo, nextScramble } from './practice.js';
+import { askReveal, confirmReveal, askHint, showCaseOnly, cancelAsk, gradeCurrent, doUndo, nextScramble, solved, cancelCompare } from './practice.js';
 import { watchCurrent } from './viewer3d.js';
 import { settingChanged } from './options.js';
 import { viewerSpeed } from './viewer3d.js';
@@ -31,6 +31,7 @@ export function listenKeys() {
     if (!t || t.closest('input, textarea, select, [contenteditable]')) return;
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); return; }
     if (e.key === 'Escape' && (c.hintAsk || c.revealAsk)) { cancelAsk(); return; }
+    if (e.key === 'Escape' && c.compare) { cancelCompare(); return; }
     if (!S.shortcuts || e.metaKey || e.ctrlKey || e.altKey) return;
     // Space and arrows keep their usual meaning on buttons and links.
     const onControl = t.closest('button, a, summary');
@@ -44,11 +45,17 @@ export function listenKeys() {
       if (e.key === ' ' && !onControl && !c.revealAsk && !c.hintAsk) { e.preventDefault(); startTimer(); return; }
       if (e.key === 'ArrowRight') { e.preventDefault(); return; }
     }
+    // F2L comparison step: right arrow for Yes, left for Longer; nothing else applies.
+    if (c.compare) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); gradeCurrent(true); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); gradeCurrent(false, true); }
+      return;
+    }
     if (e.key === ' ' && !onControl) { e.preventDefault(); if (c.revealAsk) confirmReveal(); else askReveal(); }
     else if ((e.key === 'c' || e.key === 'C') && !c.revealed) { e.preventDefault(); showCaseOnly(); }
     else if ((e.key === 'w' || e.key === 'W') && c.revealed) { e.preventDefault(); watchCurrent(); }
     else if (e.key === 'h' || e.key === 'H') { e.preventDefault(); askHint(); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); gradeCurrent(true); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); solved(); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); gradeCurrent(false); }
   });
 

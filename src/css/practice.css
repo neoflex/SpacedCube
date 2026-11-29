@@ -174,3 +174,9 @@
 @keyframes lvpop { 50% { transform: scaleY(1.8); } }
 @media (prefers-reduced-motion: reduce) { .lvtrack-bar i.new { animation: none; outline: 2px solid var(--good); outline-offset: 1px; } }
 .confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 80; }
+
+/* F2L: after "Solved", the algorithm to compare with, then Yes or Longer. */
+.compare { display: grid; gap: 10px; }
+.compare .cmp-q { margin: 0; font-weight: 600; text-align: center; }
+.compare .alg { justify-self: center; }
+.compare .gradenote .linkbtn { margin-left: 6px; }

@@ -30,7 +30,7 @@
 .kv span { font-size: 12px; color: var(--muted); }
 .hist { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--muted); }
 .hist i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-.hist i.h1 { background: var(--good); } .hist i.h0 { background: var(--bad); }
+.hist i.h1 { background: var(--good); } .hist i.h0 { background: var(--bad); } .hist i.h2 { background: var(--warn); }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 

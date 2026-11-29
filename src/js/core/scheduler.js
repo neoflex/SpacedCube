@@ -12,6 +12,6 @@ export const MASTERED = 7; // first level of the Mastered bucket
 export const successRate = (cs) => (cs.n ? cs.ok / cs.n : 0);
 export function lastMissRep(cs) {
   if (cs.lastMiss >= 0) return cs.lastMiss;
-  const i = cs.hist.lastIndexOf('0');
+  const i = Math.max(cs.hist.lastIndexOf('0'), cs.hist.lastIndexOf('2'));
   return i < 0 ? -1 : cs.last - (cs.hist.length - 1 - i) * 3;
 }

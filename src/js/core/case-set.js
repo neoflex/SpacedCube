@@ -269,7 +269,9 @@ export function makeSet(def) {
     if (cs.n === 0) cs.last = -1;
     return id;
   }
-  function grade(s, id, ok, now) {
+  // long: an F2L pair solved, but with more moves than the algorithm. It counts as a miss for the
+  // level and is kept apart in the history ('2' instead of '0') so recognition and efficiency show.
+  function grade(s, id, ok, now, long = false) {
     const cs = s.cases[id];
     cs.n += 1;
     // A correct answer only raises the level once enough time has passed since the case was
@@ -277,7 +279,7 @@ export function makeSet(def) {
     const gap = cs.lastTs ? now - cs.lastTs : Infinity;
     if (ok) { cs.ok += 1; if (gap >= GAP_MS[cs.level]) cs.level = Math.min(MAX_LEVEL, cs.level + 1); }
     else cs.level = Math.max(0, Math.min(cs.level - 2, Math.floor(cs.level / 2)));
-    cs.hist = (cs.hist + (ok ? '1' : '0')).slice(-20);
+    cs.hist = (cs.hist + (ok ? '1' : long ? '2' : '0')).slice(-20);
     s.rep += 1;
     cs.last = s.rep;
     cs.lastTs = now;
@@ -320,10 +322,10 @@ export function makeSet(def) {
   // A Speed attempt. The memory level only changes when the case was due (a review) or missed;
   // a correct solve of a case that is not due leaves it alone, so speed work does not delay the
   // next memory review. A correct solve without help adds its time (ms > 0).
-  function gradeSpeed(s, id, ok, ms, turns, now) {
+  function gradeSpeed(s, id, ok, ms, turns, now, long = false) {
     const review = !ok || isDue(s, id, now);
     let level = s.cases[id].level;
-    if (review) level = grade(s, id, ok, now);
+    if (review) level = grade(s, id, ok, now, long);
     else { s.prevCase = s.lastCase; s.lastCase = id; }
     if (ok && ms > 0 && turns > 0) addTime(s.cases[id], ms, turns);
     return { level, review };

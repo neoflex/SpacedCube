@@ -44,7 +44,8 @@ export function nextCase() {
   S.current = id == null ? null : makeCurrent(id, { revealed: isNew || state.settings.showFirst, isNew });
 }
 
-export function gradeCurrent(ok) {
+// long: an F2L pair solved, but with more moves than the algorithm (counts as a miss).
+export function gradeCurrent(ok, long = false) {
   const { C, state, current } = S;
   if (!current) return;
   // Speed: Got it needs a time; Missed is always possible (you did not remember it).
@@ -52,6 +53,8 @@ export function gradeCurrent(ok) {
   if (current.speed && current.timer.phase === 'running') return;
   const hinted = current.hints > 0 || !!current.algSeen;
   if (hinted) ok = false;
+  if (ok) long = false;
+  current.compare = false;
   S.undo = { state: JSON.stringify(state), current: { ...current, timer: current.timer && { ...current.timer } } };
   const id = current.id;
   const now = Date.now();
@@ -61,18 +64,18 @@ export function gradeCurrent(ok) {
   if (current.speed) {
     const turns = K.turnCount(algFor(id));
     const ms = ok ? current.timer.ms : 0;
-    ({ level, review } = C.gradeSpeed(state, id, ok, ms, turns, now));
+    ({ level, review } = C.gradeSpeed(state, id, ok, ms, turns, now, long));
     const sp = K.speedOf(state.cases[id]);
     speed = { ms, turns, prev: prevSpeed ? prevSpeed.level : null, level: sp ? sp.level : null };
   } else {
-    level = C.grade(state, id, ok, now);
+    level = C.grade(state, id, ok, now, long);
   }
   const opened = C.openSpeedIfReady(state);
   if (opened) S.speedNews = true;
   snapshotToday();
   const today = state.daily[dayKey()];
   today.n += 1; if (ok) today.ok += 1;
-  S.lastResult = { id, ok, level, prevLevel, hinted, review, speed };
+  S.lastResult = { id, ok, level, prevLevel, hinted, review, speed, long };
   save();
   nextCase();
   // Pause: the next scramble waits behind "Next scramble", which takes the place of the grade
@@ -83,13 +86,49 @@ export function gradeCurrent(ok) {
   const stageUp = C.bucketOf(level) > C.bucketOf(prevLevel);
   const speedUp = !!speed && speed.prev != null && speed.level > speed.prev;
   if (level > prevLevel || speedUp) confetti(stageUp ? 2.2 : 1);
-  let result = `${ok ? 'Got it' : 'Missed'}: ${label(id)}`;
+  let result = `${resultWord(S.lastResult)}: ${label(id)}`;
   result += speed ? `. ${speedText(S.lastResult)}` : `, now ${C.BUCKETS[C.bucketOf(level)]}.`;
   if (level > prevLevel) result += ` Level up: ${prevLevel} to ${level}.`;
   if (speedUp) result += ` Speed level up: ${speed.prev} to ${speed.level}.`;
   if (opened) result += ` Every ${C.name} case is Mastered: Speed practice is open.`;
   if (S.paused) { announce(`${result} ${afterGrade(S.lastResult)}`); focusSoon('#next-btn'); }
   else announce(`${result} ${S.current ? 'New scramble.' : ''}`);
+}
+
+const resultWord = (L) => (L.ok ? 'Got it' : L.long ? 'Longer' : 'Missed');
+
+// F2L: "Solved" first shows the algorithm and asks how the solve compares, since the goal is
+// a pair solved in as few moves as the algorithm, not just solved. Other sets grade at once.
+export function solved() {
+  const c = S.current;
+  if (!c || S.paused) return;
+  const helped = c.hints > 0 || !!c.algSeen;
+  if (S.C.kind !== 'f2l' || helped) { gradeCurrent(true); return; }
+  if (c.speed && c.timer.phase !== 'done') return;
+  c.compare = true; c.hintAsk = false; c.revealAsk = false;
+  render();
+  focusSoon('[data-action="cmp-yes"]');
+  const n = K.turnCount(algFor(c.id));
+  announce(`Algorithm: ${algFor(c.id)}, ${n} moves. Did you solve it like this, or in ${n} moves or fewer?`);
+}
+export function cancelCompare() {
+  const c = S.current;
+  if (!c || !c.compare) return;
+  c.compare = false; render(); focusSoon('[data-action="grade"][data-ok="1"]');
+}
+
+// The comparison step: the algorithm and its move count, then Yes or Longer.
+function compareView() {
+  const alg = algFor(S.current.id), n = K.turnCount(alg);
+  return `<div class="compare" role="group" aria-labelledby="cmp-q">
+      <p class="cmp-q" id="cmp-q">Did you solve it like this, or in ${n} moves or fewer?</p>
+      <code class="alg">${esc(alg)}</code>
+      <div class="grades">
+        <button type="button" class="grade miss" data-action="cmp-no" aria-describedby="cmp-note">${ICON.x}Longer ${kbd('←')}</button>
+        <button type="button" class="grade hit" data-action="cmp-yes">${ICON.ok}Yes ${kbd('→')}</button>
+      </div>
+      <p class="gradenote" id="cmp-note">Longer counts as missed, so the case comes back sooner. <button type="button" class="linkbtn" data-action="cmp-back">Back</button></p>
+    </div>`;
 }
 
 // What a Speed attempt gave: the time and turns per second, the case's speed level, and the
@@ -298,12 +337,13 @@ function recapView(L) {
   }
   const h = cs.hist || '';
   const right = h.split('').filter((x) => x === '1').length;
+  const longer = h.split('').filter((x) => x === '2').length;
   const dots = h.split('').map((x) => `<i class="h${x}"></i>`).join('');
   return `<div class="recap">
       ${change}
       <div class="lvtrack"><span class="lvtrack-bar" role="img" aria-label="Level ${lvl} of ${max}, ${C.BUCKETS[b]}">${track}</span><span aria-hidden="true">Level ${lvl} of ${max}, ${C.BUCKETS[b]}</span></div>
       <p class="muted">${lines.join(' ')}</p>
-      ${h ? `<div class="hist"><span>Last ${h.length}: ${right} right</span><span aria-hidden="true">${dots}</span></div>` : ''}
+      ${h ? `<div class="hist"><span>Last ${h.length}: ${right} right${longer ? `, ${longer} longer` : ''}</span><span aria-hidden="true">${dots}</span></div>` : ''}
     </div>`;
 }
 
@@ -313,7 +353,7 @@ function pausedView() {
   return `<div class="pausebox" role="group" aria-labelledby="pause-h">
       ${diagram(L.id, 72)}
       <div class="pause-text">
-        <p class="pause-result ${L.ok ? 'ok' : 'ko'}" id="pause-h">${L.ok ? ICON.ok : ICON.x}${L.ok ? 'Got it' : 'Missed'}: ${esc(label(L.id))}</p>
+        <p class="pause-result ${L.ok ? 'ok' : 'ko'}" id="pause-h">${L.ok ? ICON.ok : ICON.x}${resultWord(L)}: ${esc(label(L.id))}</p>
         <p class="muted">${L.speed ? esc(speedText(L)) + ' ' : L.hinted ? 'Help used, so it counts as missed. ' : ''}${afterGrade(L)}</p>
       </div>
       ${recapView(L)}
@@ -341,7 +381,7 @@ export function practiceView() {
   let last = '';
   if (S.lastResult) {
     const L = S.lastResult;
-    last = `<span>Last: ${esc(label(L.id))}</span><span class="${L.ok ? 'ok' : 'ko'}">${L.ok ? 'got it' : 'missed'}</span>
+    last = `<span>Last: ${esc(label(L.id))}</span><span class="${L.ok ? 'ok' : 'ko'}">${resultWord(L).toLowerCase()}</span>
       ${L.hinted ? '<span>(help used)</span>' : ''}${L.speed ? `<span>${L.speed.ms ? fmtSec(L.speed.ms) + ' s' : 'not timed'}</span>` : `<span>now ${C.BUCKETS[C.bucketOf(L.level)]}</span>`}${S.undo ? '<button type="button" class="linkbtn" data-action="undo">Undo</button>' : ''}`;
   }
   // F2L: "Got it" means a clean solve of the pair, with the algorithm or anything as short.
@@ -361,12 +401,12 @@ export function practiceView() {
       ${current.picked ? `<div class="newflag">${ICON.target}<p>You picked <b>${esc(label(id))}</b> from its details. After this attempt, practice goes back to the usual order.</p></div>` : ''}
       ${S.paused ? pausedView() : `<p class="scramble" id="scramble-text" tabindex="-1"><span class="sr-only">Scramble: </span>${moves}</p>
       <p class="hint">Hold yellow on top and green in front, apply the scramble to a solved cube, then ${solveText}.</p>
-      ${answerView()}`}
+      ${current.compare ? '' : answerView()}`}
       <div class="thumbbar">
         ${S.paused ? `<button type="button" class="nextbtn" id="next-btn" data-action="next">Next scramble ${ICON.next} ${kbd('→')}</button>`
-          : current.speed && current.timer.phase !== 'done' ? timerBar() : `${current.speed ? timeResult() : ''}<div class="grades" role="group" aria-label="How did it go?">
+          : current.speed && current.timer.phase !== 'done' ? timerBar() : current.compare ? `${current.speed ? timeResult() : ''}${compareView()}` : `${current.speed ? timeResult() : ''}<div class="grades" role="group" aria-label="How did it go?">
           <button type="button" class="grade miss" data-action="grade" data-ok="0">${ICON.x}Missed ${kbd('←')}</button>
-          <button type="button" class="grade hit" data-action="grade" data-ok="1" aria-describedby="grade-note">${ICON.ok}${helped ? 'Solved with help' : 'Got it'} ${kbd('→')}</button>
+          <button type="button" class="grade hit" data-action="grade" data-ok="1" aria-describedby="grade-note">${ICON.ok}${helped ? 'Solved with help' : C.kind === 'f2l' ? 'Solved' : 'Got it'} ${kbd('→')}</button>
         </div>
         <p class="gradenote" id="grade-note">${helped ? helpedNote : current.revealed ? '' : '<span class="costdot" aria-hidden="true"></span>Hint and Algorithm count the attempt as missed.'}</p>`}
         <div class="thumbfoot">${!S.paused && last ? `<div class="last">${last}</div>` : ''}${current.speed ? '' : `<span class="attempt">Attempt ${state.rep + 1}</span>`}</div>
@@ -497,7 +537,10 @@ onAction({
   'hint-yes': () => giveHint(),
   next: () => nextScramble(),
   'show-case': () => showCaseOnly(),
-  grade: (el) => gradeCurrent(el.dataset.ok === '1'),
+  grade: (el) => (el.dataset.ok === '1' ? solved() : gradeCurrent(false)),
+  'cmp-yes': () => gradeCurrent(true),
+  'cmp-no': () => gradeCurrent(false, true),
+  'cmp-back': () => cancelCompare(),
   mode: (el) => {
     const mode = el.dataset.p;
     if (S.state.settings.mode === mode) return;

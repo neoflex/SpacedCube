@@ -34,3 +34,25 @@ test('a case counts as learned at Solid by default; a saved choice is kept', () 
   assert.equal(sets.OLL.freshState().settings.introLevel, 5);
   assert.equal(sets.OLL.normalize({ cases: {}, settings: { introLevel: 3 } }).settings.introLevel, 3);
 });
+
+test('version 2 states are upgraded to 3 unchanged (3 only adds "longer" results to the history)', () => {
+  const v2 = { v: 2, rep: 12, speedOpen: true, cases: { T: { active: true, level: 6, hist: '1101', times: [[1500, 14]] } } };
+  const s = migrate(v2);
+  assert.equal(s.v, 3);
+  assert.equal(s.cases.T.hist, '1101');
+  assert.deepEqual(s.cases.T.times, [[1500, 14]]);
+  assert.equal(s.speedOpen, true);
+});
+
+test('an F2L pair solved with more moves counts as a miss, marked apart in the history', () => {
+  const C = sets.F2L, s = C.freshState(), t = Date.UTC(2026, 0, 1);
+  C.introduce(s, '5', 4);
+  s.cases['5'].lastTs = t - 5 * 86400000;
+  C.grade(s, '5', false, t, true);
+  assert.equal(s.cases['5'].hist, '2');
+  assert.equal(s.cases['5'].level, 2, 'dropped like any miss');
+  assert.equal(s.cases['5'].ok, 0);
+  assert.equal(C.lastMissRep(s.cases['5']), s.rep);
+  C.grade(s, '5', false, t + 1000);
+  assert.equal(s.cases['5'].hist, '20');
+});
