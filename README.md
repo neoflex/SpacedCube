@@ -76,6 +76,7 @@ supabase/schema.sql    Table, row-level security, grants and delete_my_account()
 build.mjs              Copies src/ to dist/ and generates config.js, the CSP, the footer, module preloads, versioned addresses (file.js?v=<version>), privacy.html, icons and sw.js.
 tests/unit/            node:test unit tests: scheduler, speed, saved-data versions, state, sync.
 tests/unit/core.test.js  Every case and scramble checked in the simulator.
+tests/unit/f2l-optimal.test.js  No F2L algorithm can be shortened without double turns (exhaustive search).
 tests/e2e/             Browser tests (Playwright Test): every screen with axe, keyboard and focus, offline and sync
                        against a mock sync server. playwright.config.mjs runs them in Chromium, Firefox and WebKit.
 eslint.config.js, tsconfig.json   Lint and type check (plain JavaScript, checked with JSDoc).
@@ -109,7 +110,7 @@ The browser tests run in Chromium, Firefox and WebKit (WebKit is what every brow
 `makeSet(def)` builds a case set from a definition: groups, `[id, group, algorithm]` rows, learning order. For each case it derives the face-turn sequence, the diagram data and the set of keys that identify the case from any angle and AUF. These keys are how scrambles and custom algorithms are verified.
 
 - OLL algorithms and case numbers follow [jperm.net/algs/oll](https://jperm.net/algs/oll).
-- F2L cases are every position of the front-right corner (white, green, orange) and edge (green, orange) with the cross and the other slots solved, counted once per U turn: 24 with both pieces in the top layer, 6 corner up and edge in the slot, 6 the other way round, 5 with both in the slot. Numbered by group (both in the top layer split into the 4 basic inserts, white on the side and white on top), then by length. Each algorithm is a short solution from R, U and F triggers (double turns only where they save two moves), checked against a search over every combination of up to three triggers; a few keep a slightly longer but more comfortable algorithm (30: three R U R' U' triggers); the tests check the 41 rows give the 41 cases. Custom algorithms may start with a cube rotation.
+- F2L cases are every position of the front-right corner (white, green, orange) and edge (green, orange) with the cross and the other slots solved, counted once per U turn: 24 with both pieces in the top layer, 6 corner up and edge in the slot, 6 the other way round, 5 with both in the slot. Numbered by group (both in the top layer split into the 4 basic inserts, white on the side and white on top), then by length. Each algorithm is a short solution from R, U and F triggers (double turns only where they save two moves), and as short as possible without double turns: a unit test searches every sequence of R, R', F, F' and U turns shorter than each algorithm (`tests/unit/f2l-optimal.test.js`). Four keep a slightly longer but more familiar algorithm by choice (30, 32, 40, 41); the tests check the 41 rows give the 41 cases. Custom algorithms may start with a cube rotation.
 - PLL algorithms are the widely used standard set. A closing U turn was added to Z, Ja, Jb, Ra and Rb so the algorithm ends solved and the arrows show the true permutation.
 
 ### Scheduling
