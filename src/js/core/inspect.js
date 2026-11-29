@@ -117,3 +117,69 @@ export function sideColors(st) {
   }
   return g;
 }
+
+// ---------- F2L helpers (front-right slot; cross on D) ----------
+// The front-right pair: the corner with the D, F and R colours, the edge with F and R.
+const PAIR_CORNER = 'DFR', PAIR_EDGE = 'FR';
+const colsAt = (st, p) => st.filter((s) => s.p[0] === p[0] && s.p[1] === p[1] && s.p[2] === p[2]).map((s) => s.c).sort().join('');
+// Stickers of the corner and edge of the pair.
+export function pairStickers(st) {
+  const corner = [], edge = [];
+  for (const s of st) {
+    const cols = colsAt(st, s.p);
+    if (cols === PAIR_CORNER) corner.push(s); else if (cols === PAIR_EDGE) edge.push(s);
+  }
+  return { corner, edge };
+}
+// Where the pair is: each sticker's colour, position and normal. Same key, same case.
+export function pairKey(st) {
+  const { corner, edge } = pairStickers(st);
+  const k = (ss) => ss.slice().sort((a, b) => a.c.localeCompare(b.c)).map((s) => s.c + s.p.join('') + s.n.join('')).join(';');
+  return k(corner) + '|' + k(edge);
+}
+// The same case seen after any U turn (the pair in the top layer moves, the slot does not).
+export function pairKeys(st) {
+  const keys = new Set();
+  const c = clone(st);
+  for (let i = 0; i < 4; i++) { keys.add(pairKey(c)); applyMove(c, { f: 'U', a: 1 }); }
+  return keys;
+}
+// Cross and the three other slots solved (the top layer and the front-right slot may hold anything).
+export function f2lOthersIntact(st) {
+  for (const s of st) {
+    if (s.p[1] === 1 || (s.p[0] === 1 && s.p[2] === 1)) continue;
+    if (s.c !== faceOfN(s.n)) return false;
+  }
+  return true;
+}
+// What an F2L diagram shows: the U, F and R faces as 3x3 grids, each sticker a colour (pair pieces
+// and centres) or '' (anything else: drawn grey). U rows run back to front, F and R rows top to bottom;
+// F columns left to right, R columns front to back.
+export function f2lView(st) {
+  const { corner, edge } = pairStickers(st);
+  const pair = new Set(corner.concat(edge));
+  const g = { U: [['', '', ''], ['', '', ''], ['', '', '']], F: [['', '', ''], ['', '', ''], ['', '', '']], R: [['', '', ''], ['', '', ''], ['', '', '']] };
+  for (const s of st) {
+    const f = faceOfN(s.n);
+    if (!g[f]) continue;
+    const centre = s.p.filter((v) => v !== 0).length === 1;
+    const c = pair.has(s) || centre ? s.c : '';
+    const [x, y, z] = s.p;
+    if (f === 'U') g.U[z + 1][x + 1] = c;
+    else if (f === 'F') g.F[1 - y][x + 1] = c;
+    else g.R[1 - y][1 - z] = c;
+  }
+  // Where the pieces are, for the text alternative.
+  const where = (ss) => {
+    const p = ss[0].p;
+    if (p[1] !== 1) return 'slot';
+    return (p[2] === 1 ? 'front' : p[2] === -1 ? 'back' : '') + (p[0] === 1 ? (p[2] ? ' right' : 'right') : p[0] === -1 ? (p[2] ? ' left' : 'left') : '');
+  };
+  const white = corner.find((s) => s.c === 'D');
+  const edgeTop = edge.find((s) => s.n[1] === 1);
+  return {
+    faces: g,
+    corner: { at: where(corner), white: faceOfN(white.n) },
+    edge: { at: where(edge), top: edgeTop ? edgeTop.c : null, front: (edge.find((s) => s.n[2] === 1) || {}).c || null },
+  };
+}

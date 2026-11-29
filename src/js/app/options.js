@@ -54,8 +54,9 @@ export function optionsView() {
         ${opt('o-auto', 'autoIntro', s.autoIntro, 'Add new cases automatically', 'The next case in the learning order joins the rotation whenever fewer cases than the number below are still being learned.')}
         ${sel('o-pool', 'pool', 'Cases being learned at the same time', [1, 2, 3, 4, 5, 6].map((v) => `<option value="${v}" ${(s.pool || 1) === v ? 'selected' : ''}>${v}</option>`).join(''), 'With 1, a new case only arrives once everything in practice has reached the level below.')}
         ${sel('o-level', 'introLevel', 'A case counts as learned at', [3, 5, 7].map((v) => `<option value="${v}" ${s.introLevel === v ? 'selected' : ''}>${THRESH[v]} (level ${v})</option>`).join(''), 'Familiar needs a correct answer after a 10-minute gap, Solid one after a gap of at least a day, Mastered one after at least 4 days.')}
-        ${opt('o-pll', 'randomPLL', s.randomPLL, C.kind === 'pll' ? 'Disguise scrambles' : 'Scramble the last-layer permutation too',
+        ${opt('o-pll', 'randomPLL', s.randomPLL, C.kind === 'pll' ? 'Disguise scrambles' : C.kind === 'f2l' ? 'Scramble the top layer too' : 'Scramble the last-layer permutation too',
           C.kind === 'pll' ? 'Scrambles combine two other PLLs (about 24 moves) instead of undoing the algorithm (about 14), so you cannot recognise the case from the moves.'
+            : C.kind === 'f2l' ? 'The top layer is scrambled as in a real solve (a random OLL and PLL, about 30 moves), so you have to find the pair among the other pieces. Off: only the pair is out of place (about 10 moves).'
             : 'Scrambles run about 18 moves instead of about 11 and do not simply undo the algorithm, so you cannot recognise the case from the moves.')}
         ${opt('o-show', 'showFirst', s.showFirst, 'Show the case before I solve', 'Reveals the diagram and algorithm with every scramble, without counting it as a miss. Leave it off to practise recognition.')}
       </div>
@@ -101,7 +102,7 @@ export function optionsView() {
       ${S.dataMsg ? `<p class="msg ${S.dataMsg.ok ? 'ok' : 'err'}">${esc(S.dataMsg.text)}</p>` : ''}
     </section>
     ${CONFIG.staging ? stagingTools() : ''}
-    <p class="muted" style="font-size:13px">${C.kind === 'pll' ? 'PLL algorithms are the widely used standard set; a closing U turn is included where the algorithm needs one.' : 'OLL algorithms and case numbers follow <a href="https://jperm.net/algs/oll">jperm.net/algs/oll</a>.'} Every case diagram and scramble on this page is computed from the algorithms by a cube simulator.</p>
+    <p class="muted" style="font-size:13px">${C.kind === 'pll' ? 'PLL algorithms are the widely used standard set; a closing U turn is included where the algorithm needs one.' : C.kind === 'f2l' ? 'F2L covers the front-right slot. The 41 cases are every position of its corner and edge, numbered by group; each algorithm is the shortest of the widely used ones for its case. Many people solve F2L their own way: any solution as short counts as Got it.' : 'OLL algorithms and case numbers follow <a href="https://jperm.net/algs/oll">jperm.net/algs/oll</a>.'} Every case diagram and scramble on this page is computed from the algorithms by a cube simulator.</p>
     <p class="muted version" style="font-size:13px">${versionText()}</p>
   </div>`;
 }

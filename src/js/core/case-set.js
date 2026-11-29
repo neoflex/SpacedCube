@@ -2,17 +2,20 @@
 // A case set (OLL or PLL) built from its definition: derived case data, scrambles, checks and scheduling.
 import { solvedCube, applyMove, applyMoves } from './cube.js';
 import { parse, fmt, invert, toFaceTurns, simplify } from './notation.js';
-import { f2lIntact, llOriented, solvedFixed, topPattern, patKey, patKeys4, llSideKey, pllKeys, pllArrows, sideColors } from './inspect.js';
+import { f2lIntact, llOriented, solvedFixed, topPattern, patKey, patKeys4, llSideKey, pllKeys, pllArrows, sideColors, pairKey, pairKeys, f2lOthersIntact, f2lView } from './inspect.js';
 import { MAX_LEVEL, MASTERED, INTERVALS, GAP_MS, bucketOf, BUCKETS, successRate, lastMissRep } from './scheduler.js';
 import { speedOf, addTime } from './speed.js';
 import { PLL_DEF } from './cases-pll.js';
+import { OLL_DEF } from './cases-oll.js';
 import { SCHEMA_VERSION, migrate } from './schema.js';
 
 // Face turns of every PLL, used to disguise scrambles.
 export const PLL_FT_ALL = PLL_DEF.RAW.map(([, , a]) => toFaceTurns(parse(a)));
+// And of every OLL: with a PLL, they scramble the top layer of an F2L scramble.
+const OLL_FT_ALL = OLL_DEF.RAW.map(([, , a]) => toFaceTurns(parse(a)));
 
 export function makeSet(def) {
-  const isPLL = def.kind === 'pll';
+  const isPLL = def.kind === 'pll', isF2L = def.kind === 'f2l';
   const CASES = {};
   for (let [rawId, group, alg] of def.RAW) {
     const id = String(rawId);
@@ -39,15 +42,18 @@ export function makeSet(def) {
     const st = applyMoves(solvedCube(), invert(ft));
     CASES[id] = {
       id, group, alg, nick: def.NICK[rawId] || '', moves, ft,
-      pattern: topPattern(st),
-      keys: isPLL ? pllKeys(st) : new Set(patKeys4(st)),
+      pattern: isF2L ? null : topPattern(st),
+      view: isF2L ? f2lView(st) : null,
+      keys: isPLL ? pllKeys(st) : isF2L ? pairKeys(st) : new Set(patKeys4(st)),
       arrows: isPLL ? pllArrows(st) : null,
       sides: isPLL ? sideColors(st) : null,
     };
   }
   const CASE_IDS = def.sortIds(def.RAW.map((r) => String(r[0])));
   const INTRO_ORDER = def.INTRO_ORDER.map(String);
-  const caseKeyOf = (st) => (isPLL ? llSideKey(st) : patKey(topPattern(st)));
+  const caseKeyOf = (st) => (isPLL ? llSideKey(st) : isF2L ? pairKey(st) : patKey(topPattern(st)));
+  // Done for this set: F2L, the first two layers; OLL, also the top face; PLL, the whole cube (any U turn).
+  const solvedFor = (st) => (isF2L ? f2lIntact(st) : f2lIntact(st) && llOriented(st));
 
   // Check a user-supplied algorithm. Returns {ok, auf} (U turn needed first) or {ok:false, error}.
   function checkAlg(caseId, alg) {
@@ -60,13 +66,13 @@ export function makeSet(def) {
       const st = applyMoves(solvedCube(), invert(c.ft));
       if (auf) applyMove(st, { f: 'U', a: auf });
       applyMoves(st, ft);
-      if (!isPLL) { if (f2lIntact(st) && llOriented(st)) return { ok: true, auf }; continue; }
+      if (!isPLL) { if (solvedFor(st)) return { ok: true, auf }; continue; }
       for (let post = 0; post < 4; post++) {
         if (solvedFixed(st)) return { ok: true, auf };
         applyMove(st, { f: 'U', a: 1 });
       }
     }
-    return { ok: false, error: isPLL ? 'That algorithm does not solve this case (or it breaks the rest of the cube).'
+    return { ok: false, error: isF2L ? 'That algorithm does not solve this pair (or it breaks the cross or another slot).' : isPLL ? 'That algorithm does not solve this case (or it breaks the rest of the cube).'
       : 'That algorithm does not solve this case (or it breaks the first two layers).' };
   }
 
@@ -90,6 +96,7 @@ export function makeSet(def) {
       }
       st = best.s2;
     }
+    if (isF2L) return { alg: shown, pattern: null, view: f2lView(st), arrows: null, sides: null };
     return { alg: shown, pattern: topPattern(st), arrows: isPLL ? pllArrows(st) : null, sides: isPLL ? sideColors(st) : null };
   }
 
@@ -101,7 +108,7 @@ export function makeSet(def) {
       const st = applyMoves(solvedCube(), startSeq);
       if (pre) applyMove(st, { f: 'U', a: pre });
       applyMoves(st, ft);
-      if (!isPLL) { if (f2lIntact(st) && llOriented(st)) return { pre, post: 0, moves: mv }; continue; }
+      if (!isPLL) { if (solvedFor(st)) return { pre, post: 0, moves: mv }; continue; }
       for (let post = 0; post < 4; post++) {
         if (solvedFixed(st)) return { pre, post, moves: mv };
         applyMove(st, { f: 'U', a: 1 });
@@ -112,6 +119,7 @@ export function makeSet(def) {
 
   function matches(caseId, seq) {
     const st = applyMoves(solvedCube(), seq);
+    if (isF2L) return f2lOthersIntact(st) && CASES[caseId].keys.has(caseKeyOf(st));
     return f2lIntact(st) && (!isPLL || llOriented(st)) && CASES[caseId].keys.has(caseKeyOf(st));
   }
 
@@ -136,6 +144,20 @@ export function makeSet(def) {
       }
       const seq = simplify(invert(c.ft).concat([auf()]));
       return matches(caseId, seq) ? seq : simplify(invert(c.ft));
+    }
+    if (isF2L) {
+      // A real solve: the top layer is scrambled too (a random OLL and PLL), so the pair has to be
+      // found among other pieces. Without the disguise, only the pair is out of place.
+      const pick = (list) => list[Math.floor(rng() * list.length)];
+      const oneF2L = () => {
+        const parts = disguise ? invert(pick(OLL_FT_ALL)).concat([auf()], invert(pick(PLL_FT_ALL)), [auf()]) : [];
+        const seq = simplify(parts.concat(invert(c.ft), [auf()]));
+        return matches(caseId, seq) ? seq : simplify(invert(c.ft));
+      };
+      if (!disguise) return oneF2L();
+      let best = null;
+      for (let i = 0; i < 8; i++) { const s = oneF2L(); if (!best || s.length < best.length) best = s; }
+      return best;
     }
     const one = () => {
       let parts = [];

@@ -1,13 +1,17 @@
 -- SpacedCube sync table. Run once in the Supabase SQL editor of your project (safe to run again).
--- One row per user and set (OLL, PLL); the whole state is stored and the newest updatedAt wins (decided by the app).
+-- One row per user and set (PLL, OLL, F2L); the whole state is stored and the newest updatedAt wins (decided by the app).
 
 create table if not exists public.progress (
   user_id    uuid        not null default auth.uid() references auth.users (id) on delete cascade,
-  "set"      text        not null check ("set" in ('OLL', 'PLL')),
+  "set"      text        not null,
   state      jsonb       not null,
   updated_at timestamptz not null default now(),
   primary key (user_id, "set")
 );
+
+-- The sets the app knows (F2L added later: replace the check on tables created before).
+alter table public.progress drop constraint if exists progress_set_check;
+alter table public.progress add constraint progress_set_check check ("set" in ('OLL', 'PLL', 'F2L'));
 
 -- A state is an object of at most 256 KB (a heavy user with two years of chart history is about 50 KB).
 alter table public.progress drop constraint if exists progress_state_check;

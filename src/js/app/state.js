@@ -1,9 +1,9 @@
-// Application state: the open set (OLL or PLL), its progress, and what is on screen.
+// Application state: the open set (PLL, OLL or F2L), its progress, and what is on screen.
 // Every module reads and writes it through `S`; persistence goes through save().
 import * as K from '../core/index.js';
 import { dayKey } from './util.js';
 
-const KEYS = { OLL: 'oll-trainer-v1', PLL: 'pll-trainer-v1' };
+const KEYS = { OLL: 'oll-trainer-v1', PLL: 'pll-trainer-v1', F2L: 'f2l-trainer-v1' };
 const SET_KEY = 'll-trainer-set';
 const SHORTCUTS_KEY = 'spacedcube-shortcuts';
 const PAUSE_KEY = 'spacedcube-pause';
@@ -132,11 +132,15 @@ export function save() {
 }
 
 // A backup code holds one set's state. Which set? The one all its case ids belong to (null if none).
+// F2L ids (1-41) are also OLL ids: a code with every case of a set belongs to that set, so a full
+// F2L code (41 cases) is F2L and a full OLL code (57) is OLL; partial codes go to the smallest match.
 export function backupOwner(obj) {
   if (!obj || typeof obj !== 'object' || !obj.cases || typeof obj.cases !== 'object') return null;
   const ids = Object.keys(obj.cases);
   if (!ids.length) return null;
-  return Object.keys(K.sets).find((n) => ids.every((id) => K.sets[n].CASES[id])) || null;
+  const fits = Object.keys(K.sets).filter((n) => ids.every((id) => K.sets[n].CASES[id]));
+  return fits.find((n) => K.sets[n].CASE_IDS.length === ids.length)
+    || fits.sort((a, b) => K.sets[a].CASE_IDS.length - K.sets[b].CASE_IDS.length)[0] || null;
 }
 
 export function switchSet(name) {

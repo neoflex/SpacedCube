@@ -37,7 +37,7 @@ for (const scheme of /** @type {const} */ (['light', 'dark'])) {
     }
 
     // Dark mode only changes colours: one set is enough there.
-    for (const set of scheme === 'light' ? ['PLL', 'OLL'] : ['PLL']) {
+    for (const set of scheme === 'light' ? ['PLL', 'OLL', 'F2L'] : ['PLL', 'F2L']) {
       await page.click(`.tab[data-set="${set}"]`);
       await scan(`${set} setup`);
       const groups = page.locator('.ghead .btn');

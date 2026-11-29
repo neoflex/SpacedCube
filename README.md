@@ -1,6 +1,6 @@
 # SpacedCube
 
-A spaced-practice trainer for the last layer of the 3x3 cube: all 57 **OLL** cases and all 21 **PLL** cases.
+A spaced-practice trainer for the 3x3 cube: all 21 **PLL** cases, all 57 **OLL** cases and the 41 **F2L** cases of the front-right slot.
 
 It gives you a scramble that produces a case from a solved cube, you solve it, and you say whether you got it. The trainer adapts how often each case comes back: weak cases come up often, cases you know well come back rarely but still often enough to check you have not forgotten them. New cases are added a few at a time as earlier ones become solid.
 
@@ -17,8 +17,9 @@ It is a static web app: it installs full screen on a phone, works offline, and c
 ## Features
 
 - **Case picker.** First run: tick the cases you already kind of know; they start in rotation, the rest are introduced in a learning order.
-- **Scrambles generated from the algorithms.** A sticker-level cube simulator inverts the algorithm and, by default, disguises the scramble (OLL: random last-layer permutation; PLL: combination of two other PLLs that lands on the target case), so the case cannot be recognised from the moves. Every scramble is checked in the simulator before it is shown.
-- **Diagrams computed from the algorithms.** OLL: top face and side stickers. PLL: side colours and permutation arrows.
+- **Scrambles generated from the algorithms.** A sticker-level cube simulator inverts the algorithm and, by default, disguises the scramble (OLL: random last-layer permutation; PLL: combination of two other PLLs that lands on the target case; F2L: the top layer scrambled by a random OLL and PLL, as in a real solve), so the case cannot be recognised from the moves. Every scramble is checked in the simulator before it is shown.
+- **Diagrams computed from the algorithms.** OLL: top face and side stickers. PLL: side colours and permutation arrows. F2L: the cube seen from the front right, with the pair and the centres in colour and everything else grey.
+- **F2L as practised by most cubers.** The 41 cases of the front-right slot, grouped by where the corner and edge are. Many people solve F2L their own way, so Got it means a clean solve of the pair: the algorithm (its move count is shown) or anything as short.
 - **Help that counts honestly.** Help chips under the scramble: the case (free), hints one move at a time, or the full algorithm. Hints and the algorithm turn the attempt into a miss, marked on the chip and explained under the grade buttons, with a confirmation first.
 - **No accidental double grades.** After Got it or Missed the result stays on screen and a Next scramble button takes the place of the grade buttons, so tapping Got it again after restoring the cube grades nothing (Options, On this device: Pause after each grade). The pause also recaps the case: what changed, its level on a 10-step track, when a correct answer can raise it next and how far the next stage is, and its recent results.
 - **Level ups are celebrated.** A short burst of confetti in the cube's colours when a case (or its speed level) moves up, more when it reaches a new stage. Never with reduced motion; can be turned off (Options, On this device).
@@ -44,6 +45,7 @@ src/js/core/           No DOM, runs in Node too:
   inspect.js             reading a state: solved, OLL pattern, PLL case, arrows
   cases-oll.js           the 57 OLL cases
   cases-pll.js           the 21 PLL cases
+  cases-f2l.js           the 41 F2L cases (front-right slot)
   scheduler.js           levels, gaps, buckets
   speed.js               turns in an algorithm, timed solves, speed levels
   case-set.js            a case set built from its definition: scrambles, checks, scheduling
@@ -107,6 +109,7 @@ The browser tests run in Chromium, Firefox and WebKit (WebKit is what every brow
 `makeSet(def)` builds a case set from a definition: groups, `[id, group, algorithm]` rows, learning order. For each case it derives the face-turn sequence, the diagram data and the set of keys that identify the case from any angle and AUF. These keys are how scrambles and custom algorithms are verified.
 
 - OLL algorithms and case numbers follow [jperm.net/algs/oll](https://jperm.net/algs/oll).
+- F2L cases are every position of the front-right corner (white, green, red) and edge (green, red) with the cross and the other slots solved, counted once per U turn: 24 with both pieces in the top layer, 6 corner up and edge in the slot, 6 the other way round, 5 with both in the slot. Numbered by group (both in the top layer split into the 4 basic inserts, white on the side and white on top), then by length. Each algorithm is the shortest of the widely used ones (R, U and F triggers, double turns only where they save two moves); the tests check the 41 rows give the 41 cases. Custom algorithms may start with a cube rotation.
 - PLL algorithms are the widely used standard set. A closing U turn was added to Z, Ja, Jb, Ra and Rb so the algorithm ends solved and the arrows show the true permutation.
 
 ### Scheduling
@@ -137,7 +140,7 @@ Every saved state carries `v`, the format version (`src/js/core/schema.js`). Old
 
 ### Persistence and sync
 
-State per set (`oll-trainer-v1`, `pll-trainer-v1` in localStorage) is one JSON object: settings, per-case stats (`level`, `n`, `ok`, `hist` of the last 20 results, `last` attempt number, `lastTs`, `lastMiss`, `times` of the last 12 timed solves), custom algorithms and a daily log for the charts (two years kept). Every change is written locally at once and, when signed in, uploaded about 1.5 s later. On load, when the tab becomes visible and when the connection comes back, the newer copy (by `updatedAt`) wins. Whole-state, last writer wins: no per-attempt merge.
+State per set (`pll-trainer-v1`, `oll-trainer-v1`, `f2l-trainer-v1` in localStorage) is one JSON object: settings, per-case stats (`level`, `n`, `ok`, `hist` of the last 20 results, `last` attempt number, `lastTs`, `lastMiss`, `times` of the last 12 timed solves), custom algorithms and a daily log for the charts (two years kept). Every change is written locally at once and, when signed in, uploaded about 1.5 s later. On load, when the tab becomes visible and when the connection comes back, the newer copy (by `updatedAt`) wins. Whole-state, last writer wins: no per-attempt merge.
 
 Sync uses the `progress` table of the configured Supabase project, one row per user and set. The client is a few plain `fetch` calls (auth and PostgREST), so nothing extra is loaded. The session (access and refresh token) is kept in localStorage under `ll-trainer-auth`.
 

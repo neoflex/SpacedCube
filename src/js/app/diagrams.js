@@ -19,9 +19,17 @@ export function view4(id) {
 export const algFor = (id) => view4(id).alg;
 export const label = (id) => (S.C.CASES[id].nick ? `${S.C.label(id)} ${S.C.CASES[id].nick}` : S.C.label(id));
 
-// Text alternative for a diagram: which stickers are yellow (OLL) or how pieces move (PLL).
+// Text alternative for a diagram: which stickers are yellow (OLL), how pieces move (PLL), or where
+// the pair is and how it is turned (F2L).
+const TOWARD = { U: 'up', D: 'down', F: 'to the front', B: 'to the back', R: 'to the right', L: 'to the left' };
 function describe(id) {
   const c = view4(id);
+  if (S.C.kind === 'f2l') {
+    const { corner, edge } = c.view;
+    const cw = corner.at === 'slot' ? 'Corner in the slot' : `Corner in the top layer, ${corner.at}`;
+    const ew = edge.at === 'slot' ? `edge in the slot, ${FACE_NAMES[edge.front]} at the front` : `edge in the top layer, ${edge.at}, ${FACE_NAMES[edge.top]} on top`;
+    return `${S.C.label(id)}: ${cw}, white facing ${TOWARD[corner.white]}; ${ew}.`;
+  }
   if (S.C.kind === 'pll') {
     const n = c.arrows.length;
     return `${S.C.label(id)}: ${n} piece${n === 1 ? '' : 's'} move. Front side colours ${c.sides.front.map((x) => FACE_NAMES[x]).join(', ')}.`;
@@ -70,8 +78,34 @@ function pllDiagram(id, size, decorative) {
 }
 
 // decorative: the diagram sits inside a control that already names the case.
+// F2L: the cube seen from the front right and above, so the slot shows. Top, front and right faces;
+// the pair and the centres in colour, every other sticker grey. Same tile as the other diagrams.
+const ISO_C = Math.cos(Math.PI / 6), ISO_S = 14.6;
+const iso = (x, y, z) => [50 + (x - z) * ISO_C * ISO_S, 50 + ((x + z) / 2 - y) * ISO_S];
+const F2L_GREY = '#5b6371';
+function f2lDiagram(id, size, decorative) {
+  const g = view4(id).view.faces;
+  const inset = 0.07, H = 1.5;
+  // Each face: grid cell (row, col) -> the 4 corners in cube coordinates.
+  const cell = {
+    U: (r, c) => { const x0 = c - H, z0 = r - H; return [[x0, H, z0], [x0 + 1, H, z0], [x0 + 1, H, z0 + 1], [x0, H, z0 + 1]]; },
+    F: (r, c) => { const x0 = c - H, y0 = H - r; return [[x0, y0, H], [x0 + 1, y0, H], [x0 + 1, y0 - 1, H], [x0, y0 - 1, H]]; },
+    R: (r, c) => { const z0 = H - c, y0 = H - r; return [[H, y0, z0], [H, y0, z0 - 1], [H, y0 - 1, z0 - 1], [H, y0 - 1, z0]]; },
+  };
+  let out = frame(id, size, decorative);
+  for (const f of ['U', 'F', 'R']) for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    const q = cell[f](r, c);
+    const mid = [0, 1, 2].map((i) => q.reduce((a, v) => a + v[i], 0) / 4);
+    const pts = q.map((v) => iso(...v.map((x, i) => x + (mid[i] - x) * inset * 2))).map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(' ');
+    const col = g[f][r][c] ? FACE_COLORS[g[f][r][c]] : F2L_GREY;
+    out += `<polygon points="${pts}" fill="${col}" stroke="${col}" stroke-width="1.4" stroke-linejoin="round"/>`;
+  }
+  return out + '</svg>';
+}
+
 export function diagram(id, size, decorative = false) {
   if (S.C.kind === 'pll') return pllDiagram(id, size, decorative);
+  if (S.C.kind === 'f2l') return f2lDiagram(id, size, decorative);
   const g = view4(id).pattern;
   const on = 'var(--sticker-on)', off = 'var(--sticker-off)';
   let r = frame(id, size, decorative);

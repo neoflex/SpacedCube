@@ -61,3 +61,57 @@ test('custom algorithms are checked against the case', () => {
   assert.equal(O.checkAlg('27', "R U R'").ok, false);
   assert.equal(O.checkAlg('27', 'Q').ok, false, 'unknown notation is refused');
 });
+
+// ---------- F2L ----------
+const F = K.sets.F2L;
+
+test('the 41 F2L rows are the 41 cases: every position of the front-right pair, each once', () => {
+  assert.equal(F.CASE_IDS.length, 41);
+  const seen = new Set();
+  const groups = {};
+  for (const id of F.CASE_IDS) {
+    const c = F.CASES[id];
+    const st = K.applyMoves(K.solvedCube(), K.invert(c.ft));
+    assert.ok(K.f2lOthersIntact(st), `${id}: the algorithm breaks the cross or another slot`);
+    assert.ok(!K.f2lIntact(st), `${id}: the pair is already solved`);
+    K.applyMoves(st, c.ft);
+    assert.ok(K.f2lIntact(st), `${id}: the algorithm does not solve the pair`);
+    const key = [...c.keys].sort()[0];
+    assert.ok(!seen.has(key), `${id}: same case as another row`);
+    seen.add(key);
+    // Groups follow where the pieces are.
+    const { corner, edge } = c.view;
+    const where = `${corner.at === 'slot' ? 'slot' : 'top'}/${edge.at === 'slot' ? 'slot' : 'top'}`;
+    (groups[c.group] = groups[c.group] || new Set()).add(where + (where === 'top/top' && c.group !== 'Basic inserts' ? (corner.white === 'U' ? ' white up' : ' white side') : ''));
+  }
+  assert.deepEqual(Object.fromEntries(Object.entries(groups).map(([g, s]) => [g, [...s]])), {
+    'Basic inserts': ['top/top'],
+    'Both in the top layer, white on the side': ['top/top white side'],
+    'Both in the top layer, white on top': ['top/top white up'],
+    'Corner in the top layer, edge in the slot': ['top/slot'],
+    'Corner in the slot, edge in the top layer': ['slot/top'],
+    'Both in the slot': ['slot/slot'],
+  });
+});
+
+test('F2L scrambles land on their case, with and without a scrambled top layer', () => {
+  for (const id of F.CASE_IDS) for (let i = 0; i < 8; i++) {
+    for (const randomPLL of [true, false]) {
+      const sc = F.makeScramble(id, rng, { randomPLL });
+      assert.ok(F.matches(id, sc), `${id}: scramble ${K.fmt(sc)} does not give the case`);
+      const st = K.applyMoves(K.solvedCube(), sc);
+      assert.ok(K.f2lOthersIntact(st), `${id}: scramble breaks the cross or another slot`);
+    }
+  }
+  // Disguised: the top layer is usually scrambled, so the scramble is longer than undoing the algorithm.
+  const long = F.CASE_IDS.filter((id) => F.makeScramble(id, rng, { randomPLL: true }).length > F.CASES[id].ft.length + 4);
+  assert.ok(long.length > 35, `${long.length} of 41 disguised`);
+});
+
+test('F2L custom algorithms: another solution of the pair is accepted, a wrong one refused', () => {
+  assert.equal(F.checkAlg('2', "R U R'").ok, true);
+  assert.equal(F.checkAlg('2', "U' F' U F").ok, false);
+  assert.equal(F.checkAlg('1', "y' R' U' R").ok, true, 'the same insert with a cube rotation');
+  assert.equal(F.checkAlg('17', "U R U2 R' U R U' R'").ok, false);
+  assert.equal(F.checkAlg('3', "R U R' U' R U R'").ok, false, 'breaks nothing but leaves the pair unsolved');
+});
