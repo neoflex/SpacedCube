@@ -147,11 +147,13 @@ export function makeSet(def) {
     }
     if (isF2L) {
       // A real solve: the top layer is scrambled too (a random OLL and PLL), so the pair has to be
-      // found among other pieces. Without the disguise, only the pair is out of place.
+      // found among other pieces. Without the disguise, only the pair is out of place. No U turn at
+      // the end: the pair sits exactly as in the case's diagram (the top-layer scramble happens while
+      // the pair is still in its slot, so it does not move the pair).
       const pick = (list) => list[Math.floor(rng() * list.length)];
       const oneF2L = () => {
         const parts = disguise ? invert(pick(OLL_FT_ALL)).concat([auf()], invert(pick(PLL_FT_ALL)), [auf()]) : [];
-        const seq = simplify(parts.concat(invert(c.ft), [auf()]));
+        const seq = simplify(parts.concat(invert(c.ft)));
         return matches(caseId, seq) ? seq : simplify(invert(c.ft));
       };
       if (!disguise) return oneF2L();

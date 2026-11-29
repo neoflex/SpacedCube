@@ -101,6 +101,9 @@ test('F2L scrambles land on their case, with and without a scrambled top layer',
       assert.ok(F.matches(id, sc), `${id}: scramble ${K.fmt(sc)} does not give the case`);
       const st = K.applyMoves(K.solvedCube(), sc);
       assert.ok(K.f2lOthersIntact(st), `${id}: scramble breaks the cross or another slot`);
+      // Exactly as in the diagram: no U turn left to line the pair up.
+      const drawn = K.applyMoves(K.solvedCube(), K.invert(F.CASES[id].ft));
+      assert.equal(K.pairKey(st), K.pairKey(drawn), `${id}: the pair is not where the diagram shows it`);
     }
   }
   // Disguised: the top layer is usually scrambled, so the scramble is longer than undoing the algorithm.
