@@ -1,7 +1,7 @@
 // SpacedCube core. No DOM: runs in the browser and in Node (tests).
 // The 41 F2L cases for the front-right slot (cross on the bottom, white; yellow on top, green in front).
 //
-// The cases are every position of the white-green-red corner and the green-red edge with the cross and
+// The cases are every position of the white-green-orange corner and the green-orange edge with the cross and
 // the other three slots solved, counted once per U turn: 24 with both pieces in the top layer, 6 with
 // the corner in the top layer and the edge in the slot, 6 the other way round, 5 with both in the slot.
 // Numbered by group, then by length. Each algorithm is the shortest of the widely used ones for its

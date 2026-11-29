@@ -348,7 +348,7 @@ export function practiceView() {
   const f2lMoves = C.kind === 'f2l' ? K.turnCount(algFor(id)) : 0;
   const solveText = current.speed
     ? `look at the case. Start the timer when your hands are ready and stop it when ${C.kind === 'f2l' ? 'the pair is in its slot' : 'the last layer is done'}: only the solve is timed`
-    : C.kind === 'f2l' ? `solve the front-right pair, between the green and red faces. Got it means a clean solve: the algorithm (${f2lMoves} moves) or anything as short`
+    : C.kind === 'f2l' ? `solve the front-right pair, between the green and orange faces. Got it means a clean solve: the algorithm (${f2lMoves} moves) or anything as short`
       : `solve the ${C.kind === 'pll' ? 'permutation of the last layer. The top face is already solved' : 'orientation of the last layer'}`;
   const helpedNote = `Recorded as missed: you used a hint or saw the algorithm${current.speed ? ', so the time is not counted' : ''}.`;
   return `${title}<div class="practice">
