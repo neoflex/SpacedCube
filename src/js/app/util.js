@@ -9,7 +9,16 @@ export const target = (e) => (e.target instanceof Element ? /** @type {HTMLEleme
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export const pct = (cs) => (cs.n ? Math.round((100 * cs.ok) / cs.n) + '%' : '');
-export const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), ms))]);
+// Rejects with { code: 'timeout' } after ms. The losing side is settled quietly: a request that
+// fails after its timeout (WebKit can hold an offline fetch longer than that) is not an
+// unhandled rejection, and the timer stops once the request settles.
+export function withTimeout(p, ms) {
+  let timer;
+  const late = new Promise((_, rej) => { timer = setTimeout(() => rej({ code: 'timeout' }), ms); });
+  p.catch(() => {}).finally(() => clearTimeout(timer));
+  late.catch(() => {});
+  return Promise.race([p, late]);
+}
 
 // Local calendar day, used as the key of the daily log.
 export const dayKey = (t = Date.now()) => {

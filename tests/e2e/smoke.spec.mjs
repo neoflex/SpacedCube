@@ -21,6 +21,9 @@ for (const scheme of /** @type {const} */ (['light', 'dark'])) {
     await page.locator('#app > *').first().waitFor();
 
     async function scan(where) {
+      // From the top of the page: scrolled down, content passes under the sticky header, and axe
+      // counts the header's buttons as overlapping the targets below them (seen in WebKit).
+      await page.evaluate(() => window.scrollTo(0, 0));
       const text = await page.evaluate("document.body.innerText + [...document.querySelectorAll('[title],[aria-label],[placeholder]')].map(e => (e.title || '') + (e.getAttribute('aria-label') || '') + (e.placeholder || '')).join(' ')");
       const bad = text.split('\n').filter((l) => l.includes('${') || l.includes('undefined') || l.includes('NaN'));
       if (bad.length) found.push(`${where}: ${bad.slice(0, 3).join(' | ')}`);

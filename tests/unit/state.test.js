@@ -64,3 +64,18 @@ test('progress saved by a newer app is never overwritten', () => {
   assert.equal(localStorage.getItem('oll-trainer-v1'), newer);
   hooks.newerData = () => {};
 });
+
+test('withTimeout: a request that fails after its timeout is not an unhandled rejection', async () => {
+  const { withTimeout } = await import('../../src/js/app/util.js');
+  const unhandled = [];
+  const on = (e) => unhandled.push(e);
+  process.on('unhandledRejection', on);
+  let fail;
+  const slow = new Promise((_, rej) => { fail = rej; });
+  await assert.rejects(withTimeout(slow, 20), (e) => e.code === 'timeout');
+  fail(new Error('Fetch API cannot load ... due to access control checks'));
+  assert.equal(await withTimeout(Promise.resolve(7), 1000), 7, 'a fast request wins');
+  await new Promise((r) => setTimeout(r, 50));
+  process.off('unhandledRejection', on);
+  assert.deepEqual(unhandled, []);
+});
