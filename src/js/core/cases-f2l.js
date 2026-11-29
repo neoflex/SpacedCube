@@ -60,7 +60,7 @@ export const F2L_DEF = {
     ['38', 'Both in the slot', "R U' R' U R U2 R' U R U' R'"],
     ['39', 'Both in the slot', "R U2 R' U R U2 R' U F' U' F"],
     ['40', 'Both in the slot', "R U R' U' R U' R' U2 F' U' F"],
-    ['41', 'Both in the slot', "R U' R' F R U R' U' F' R U' R'"],
+    ['41', 'Both in the slot', "R U' R' U' R U' R' U F' U' F"],
   ],
   NICK: {},
   // Basic inserts first, then the groups in order: each builds on the moves of the ones before.
