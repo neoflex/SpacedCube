@@ -58,7 +58,7 @@ export function optionsView() {
           C.kind === 'pll' ? 'Scrambles combine two other PLLs (about 24 moves) instead of undoing the algorithm (about 14), so you cannot recognise the case from the moves.'
             : C.kind === 'f2l' ? 'The top layer is scrambled as in a real solve (a random OLL and PLL, about 30 moves), so you have to find the pair among the other pieces. Off: only the pair is out of place (about 10 moves).'
             : 'Scrambles run about 18 moves instead of about 11 and do not simply undo the algorithm, so you cannot recognise the case from the moves.')}
-        ${opt('o-show', 'showFirst', s.showFirst, 'Show the case before I solve', 'Reveals the diagram and algorithm with every scramble, without counting it as a miss. Leave it off to practise recognition.')}
+        ${opt('o-show', 'showFirst', s.showFirst, 'Show the case before I solve', 'Shows the case diagram with every scramble, not the algorithm, so you still recall how to solve it. Seeing the diagram never counts as a miss. Leave it off to practise recognition too.')}
       </div>
     </section>
     <section class="card" aria-labelledby="o-keys">
@@ -136,7 +136,7 @@ export function settingChanged(el) {
   if (k === 'pause') { setPauseAfterGrade(el.checked); announce(el.checked ? 'Pause after each grade on.' : 'Pause after each grade off.'); return; }
   S.state.settings[k] = el.type === 'checkbox' ? el.checked : Number(el.value);
   if (k === 'randomPLL' && S.current) S.current.scramble = newScramble(S.current.id);
-  if (k === 'showFirst' && S.current && el.checked) S.current.revealed = true;
+  if (k === 'showFirst' && S.current) S.current.caseShown = el.checked || S.current.caseShown;
   save();
 }
 

@@ -15,7 +15,7 @@ Read README.md first: it describes the features, layout, scheduling rules and sy
 
 ## Product decisions already made (keep unless the user asks)
 
-- Seeing the algorithm or using a hint makes the attempt a miss, after a confirmation. Showing the case diagram alone is free. Auto-revealed algorithms (new case, "show the case before I solve") do not count.
+- Seeing the algorithm or using a hint makes the attempt a miss, after a confirmation. Showing the case diagram alone is free. An auto-revealed algorithm (new case) does not count. "Show the case before I solve" shows the diagram only, never the algorithm.
 - Levels rise only after the time gaps in `GAP_MS` (see README). The user found that cases "mastered" quickly from short-term memory were then forgotten; do not reintroduce promotion on every correct answer.
 - New cases come from a learning pool (`settings.pool`, default 3), not "everything must be learned first". A case counts as learned at Solid by default (`introLevel` 5).
 - Speed practice opens for a set only once every case is Mastered: memorise first, then get faster. It times the execution only (you recognise the case before starting the timer; recognition gets its own drill, issue #3). The speed level is turns per second, so long and short algorithms compare fairly, and it rises with no time gap. A Speed attempt changes the memory level only when the case was due or missed.

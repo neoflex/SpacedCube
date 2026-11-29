@@ -54,3 +54,19 @@ test('F2L: Solved, compare with the algorithm, then Yes or Longer', async ({ pag
   expect(errors).toEqual([]);
   expect(await cspViolations(page)).toEqual([]);
 });
+
+test('"Show the case before I solve" shows the diagram, not the algorithm', async ({ page }) => {
+  await page.addInitScript(CSP_INIT);
+  await page.goto(server.url);
+  await page.click('.setup .btn.primary');                       // PLL, first case (new: algorithm shown)
+  await page.click('#tab-options');
+  await page.uncheck('#o-auto');                                 // no new case next: its algorithm would be shown
+  await page.check('#o-show');
+  await page.click('#tab-practice');
+  await page.click('[data-action="grade"][data-ok="1"]');
+  await page.click('#next-btn');                                 // the same case again, no longer new
+  await expect(page.locator('.case-only svg')).toBeVisible();   // the case diagram
+  await expect(page.locator('.answer .alg')).toHaveCount(0);   // no algorithm
+  await expect(page.locator('[data-action="reveal"]')).toBeVisible();
+  expect(await cspViolations(page)).toEqual([]);
+});

@@ -20,7 +20,8 @@ export const isSpeed = () => S.state.settings.mode === 'speed' && S.C.speedReady
 // A new attempt at a case. In Speed mode it carries a timer and knows whether it is also a
 // memory review (the case was due).
 export function makeCurrent(id, extra = {}) {
-  const cur = { id, scramble: newScramble(id), revealed: false, isNew: false, hints: 0, ...extra };
+  // "Show the case before I solve": the diagram only (free), never the algorithm.
+  const cur = { id, scramble: newScramble(id), revealed: false, isNew: false, hints: 0, caseShown: !!S.state.settings.showFirst, ...extra };
   if (isSpeed() && !cur.isNew) Object.assign(cur, { speed: true, revealed: false, timer: { phase: 'ready', ms: 0 } });
   return cur;
 }
@@ -41,7 +42,7 @@ export function nextCase() {
   } else {
     id = C.pickNext(state, rng, Date.now());
   }
-  S.current = id == null ? null : makeCurrent(id, { revealed: isNew || state.settings.showFirst, isNew });
+  S.current = id == null ? null : makeCurrent(id, { revealed: isNew, isNew });
 }
 
 // long: an F2L pair solved, but with more moves than the algorithm (counts as a miss).
