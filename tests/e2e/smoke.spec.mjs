@@ -31,7 +31,11 @@ for (const scheme of /** @type {const} */ (['light', 'dark'])) {
         const key = `${v.id} (${v.impact}): ${v.help}`;
         const e = a11y.get(key) || { where: new Set(), nodes: new Set() };
         e.where.add(where);
-        v.nodes.slice(0, 3).forEach((n) => e.nodes.add(String(n.target[0])));
+        // With what it clashes (overlapping or too close), when axe says: makes failures readable.
+        v.nodes.slice(0, 3).forEach((n) => {
+          const rel = [...(n.any || []), ...(n.all || []), ...(n.none || [])].flatMap((c) => c.relatedNodes || []).map((r) => String(r.target[0]));
+          e.nodes.add(String(n.target[0]) + (rel.length ? ` (with ${[...new Set(rel)].slice(0, 3).join(', ')})` : ''));
+        });
         a11y.set(key, e);
       }
     }
