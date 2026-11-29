@@ -132,15 +132,15 @@ export function save() {
 }
 
 // A backup code holds one set's state. Which set? The one all its case ids belong to (null if none).
-// F2L ids (1-41) are also OLL ids: a code with every case of a set belongs to that set, so a full
-// F2L code (41 cases) is F2L and a full OLL code (57) is OLL; partial codes go to the smallest match.
+// F2L ids (1-41) are also OLL ids. Codes list every case of their set (the app writes them from a
+// complete state), so a code with exactly a set's cases belongs to it: 41 is F2L, 57 is OLL. A
+// partial code predates F2L, so it goes to the first set it fits in header order (OLL before F2L).
 export function backupOwner(obj) {
   if (!obj || typeof obj !== 'object' || !obj.cases || typeof obj.cases !== 'object') return null;
   const ids = Object.keys(obj.cases);
   if (!ids.length) return null;
   const fits = Object.keys(K.sets).filter((n) => ids.every((id) => K.sets[n].CASES[id]));
-  return fits.find((n) => K.sets[n].CASE_IDS.length === ids.length)
-    || fits.sort((a, b) => K.sets[a].CASE_IDS.length - K.sets[b].CASE_IDS.length)[0] || null;
+  return fits.find((n) => K.sets[n].CASE_IDS.length === ids.length) || fits[0] || null;
 }
 
 export function switchSet(name) {

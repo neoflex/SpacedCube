@@ -15,6 +15,8 @@ test('a new user starts on PLL', () => {
 test('backupOwner finds the set a backup code belongs to', () => {
   assert.equal(backupOwner(sets.OLL.freshState()), 'OLL');
   assert.equal(backupOwner(sets.PLL.freshState()), 'PLL');
+  assert.equal(backupOwner(sets.F2L.freshState()), 'F2L', 'F2L ids are also OLL ids: the full set decides');
+  assert.equal(backupOwner({ cases: { 27: {}, 3: {} } }), 'OLL', 'a partial code predates F2L');
   assert.equal(backupOwner({ cases: { 27: {}, T: {} } }), null);
   assert.equal(backupOwner({ cases: {} }), null);
   assert.equal(backupOwner({ nope: 1 }), null);
