@@ -12,7 +12,8 @@ import { fmtSec } from './timer.js';
 const rng = Math.random;
 const kbd = (k) => `<kbd aria-hidden="true">${k}</kbd>`;
 
-export const newScramble = (id) => K.fmt(S.C.makeScramble(id, rng, { randomPLL: S.state.settings.randomPLL }));
+// plain: no disguise (the case is known anyway, as when drilling it again): shorter to apply.
+export const newScramble = (id, plain = false) => K.fmt(S.C.makeScramble(id, rng, { randomPLL: !plain && S.state.settings.randomPLL }));
 
 // Speed practice: open for this set (all cases Mastered once) and chosen with the mode switch.
 export const isSpeed = () => S.state.settings.mode === 'speed' && S.C.speedReady(S.state);
@@ -156,13 +157,14 @@ export function speedText(L) {
 }
 export const tpsText = (tps) => `${tps.toFixed(1)} turns per second`;
 
-// Speed: drill the case just timed with a new scramble, instead of the next one picked. Repeats
+// Speed: drill the case just timed with a new, short scramble, instead of the next one picked. Repeats
 // improve execution fastest. A repeat is an ordinary Speed attempt: its time counts, and as the case
 // is not due it leaves the memory level alone.
 export function sameAgain() {
   const L = S.lastResult;
   if (!S.paused || !L || !L.speed || !S.state.cases[L.id].active) return;
-  S.current = makeCurrent(L.id, { again: true });
+  // The case is known, so the scramble needs no disguise: the shorter one that undoes the algorithm.
+  S.current = makeCurrent(L.id, { again: true, scramble: newScramble(L.id, true) });
   S.paused = false;
   render();
   focusSoon('#scramble-text');

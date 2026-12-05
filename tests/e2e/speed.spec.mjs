@@ -146,6 +146,9 @@ test('Speed: Same case again drills the case just timed, with a new scramble', a
   await expect(page.locator('[data-action="again"]')).toBeVisible();
   await page.click('[data-action="again"]');
   await expect(page.locator('#timer-start')).toBeVisible();
+  // No disguise needed on a repeat: the scramble just undoes the algorithm (with a U turn at most).
+  const moves = (await page.locator('#scramble-text span:not(.sr-only)').count());
+  expect(moves, 'the algorithm undone, a U turn at most').toBeLessThanOrEqual(sets.PLL.CASES[id].ft.length + 1);
   expect(await focused(page)).toBe('scramble-text');
   await solve();
   const second = await saved(page);
