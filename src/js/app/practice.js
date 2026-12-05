@@ -76,6 +76,11 @@ export function gradeCurrent(ok, long = false) {
   snapshotToday();
   const today = state.daily[dayKey()];
   today.n += 1; if (ok) today.ok += 1;
+  // The day's timed solves for the Speed chart: count, sum and best of turns per second (x100).
+  if (speed && speed.ms) {
+    const sp = today.sp || (today.sp = { n: 0, s: 0, b: 0 }), t = K.tps100(speed.ms, speed.turns);
+    sp.n += 1; sp.s += t; sp.b = Math.max(sp.b, t);
+  }
   S.lastResult = { id, ok, level, prevLevel, hinted, review, speed, long };
   save();
   nextCase();

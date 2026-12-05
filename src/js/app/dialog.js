@@ -1,7 +1,7 @@
 // Case dialog: algorithm, custom algorithm, record, speed, add/remove/reset.
 import * as K from '../core/index.js';
 import { S, save, render } from './state.js';
-import { $, esc, pct, announce } from './util.js';
+import { $, esc, pct, announce, fmtDay } from './util.js';
 import { diagram, chip, algFor, label, nextLevelText } from './diagrams.js';
 import { setActive, practiseNow } from './practice.js';
 import { onAction } from './actions.js';
@@ -62,6 +62,26 @@ export function renderDialog() {
   /** @type {HTMLElement} */ (again || box.querySelector('.x')).focus();
 }
 
+// The case's speed over its practice days: average turns per second each day (last 60 practice days).
+// Drawn as a small line; the text alternative lists the first, best and last day.
+function historyChart(cs) {
+  const th = cs.th || [];
+  if (th.length < 2) return '';
+  const pts = th.map(([day, n, sum]) => ({ day, v: sum / n / 100 }));
+  const W = 300, H = 72, P = 6;
+  const lo = Math.min(...pts.map((p) => p.v)), hi = Math.max(...pts.map((p) => p.v));
+  const span = Math.max(0.5, hi - lo);
+  const x = (i) => P + ((W - 2 * P) * i) / (pts.length - 1);
+  const y = (v) => H - P - ((H - 2 * P) * (v - lo + span * 0.1)) / (span * 1.2);
+  const line = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+  const best = pts.reduce((a, p) => (p.v > a.v ? p : a));
+  const f = (p) => `${p.v.toFixed(1)} on ${fmtDay(p.day)}`;
+  const label = `Average turns per second by practice day: ${f(pts[0])} at first, best ${f(best)}, latest ${f(pts[pts.length - 1])}.`;
+  return `<figure class="spark"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" preserveAspectRatio="none">
+      <polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    </svg><figcaption>Turns per second, ${pts.length} practice days, from ${pts[0].v.toFixed(1)} to ${pts[pts.length - 1].v.toFixed(1)}</figcaption></figure>`;
+}
+
 // Timed solves of the case, once Speed is open for the set (or the case has times).
 function speedSection(id) {
   const { C, state } = S;
@@ -70,7 +90,7 @@ function speedSection(id) {
   const sp = K.speedOf(cs);
   const turns = K.turnCount(algFor(id));
   const times = cs.times.map(([ms]) => fmtSec(ms)).join(', ');
-  const notes = [`${turns} turns in your algorithm.`];
+  const notes = [`${turns} turns in your algorithm.${cs.tn ? ` ${cs.tn} timed solve${cs.tn === 1 ? '' : 's'} in all.` : ''}`];
   notes.push(times ? `Times in seconds, oldest first: ${times}.` : 'No timed solves yet.');
   if (!sp) notes.push(`A speed level comes after ${K.RATED_AFTER} timed solves: the turns per second of your last ${K.MEDIAN_OF}, rounded down.`);
   if (C.speedReady(state) && !C.isMastered(state, id)) notes.push('It comes back to Speed practice once it is Mastered again.');
@@ -79,8 +99,9 @@ function speedSection(id) {
         <li><b>${sp ? sp.level : '–'}</b><span>speed level</span></li>
         <li><b>${sp ? sp.tps.toFixed(1) : '–'}</b><span>turns per second</span></li>
         <li><b>${sp ? fmtSec(sp.ms) + ' s' : '–'}</b><span>median time</span></li>
-        <li><b>${cs.times.length ? fmtSec(K.bestMs(cs)) + ' s' : '–'}</b><span>best time</span></li>
+        <li><b>${K.bestMs(cs) ? fmtSec(K.bestMs(cs)) + ' s' : '–'}</b><span>best ever</span></li>
       </ul>
+      ${historyChart(cs)}
       <p class="muted" style="margin:0;font-size:13px">${notes.join(' ')}</p>
     </section>`;
 }

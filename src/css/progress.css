@@ -29,3 +29,4 @@ details.card summary { cursor: pointer; font-weight: 500; }
 .tablewrap th { color: var(--muted); font-weight: 600; }
 @media (max-width: 760px) { .charts2 { grid-template-columns: 1fr; } .tiles { grid-template-columns: 1fr 1fr 1fr; } .tile b { font-size: 26px; } }
 
+.sec-h { margin: 18px 0 -2px; font-size: 18px; }

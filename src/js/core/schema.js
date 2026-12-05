@@ -4,7 +4,7 @@
 // To change the format: bump SCHEMA_VERSION and add STEPS[old] that turns a version-old state
 // into a version-old+1 state. Never edit a step once released: old backups still go through it.
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /** @type {Record<number, (s: any) => any>} */
 const STEPS = {
@@ -17,6 +17,15 @@ const STEPS = {
   // 3: the result history (`hist`) may hold '2': an F2L pair solved with more moves than the algorithm.
   // Nothing to convert; the version stops an older app from reading a history it does not know.
   2: (s) => ({ ...s }),
+  // 4: speed history. Each case gets a daily summary of its timed solves (th), its best time ever (pb)
+  // and its number of timed solves (tn), started from the times kept so far (they carry no date).
+  3: (s) => ({
+    ...s,
+    cases: Object.fromEntries(Object.entries(s.cases || {}).map(([id, cs]) => {
+      const ms = (Array.isArray(cs.times) ? cs.times : []).map((t) => t[0]).filter((x) => x > 0);
+      return [id, { ...cs, th: [], tn: ms.length, pb: ms.length ? Math.min(...ms) : 0 }];
+    })),
+  }),
 };
 
 /** A state written by a newer version of the app: this version must not read or overwrite it. */

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sets, turnCount, speedOf, addTime, median, migrate, TIMES_KEPT, RATED_AFTER, SCHEMA_VERSION } from '../../src/js/core/index.js';
+import { sets, turnCount, speedOf, addTime, addHistory, bestMs, median, migrate, localDay, TIMES_KEPT, RATED_AFTER, HISTORY_DAYS, SCHEMA_VERSION } from '../../src/js/core/index.js';
 
 const C = sets.PLL;
 const DAY = 24 * 3600 * 1000;
@@ -126,4 +126,34 @@ test('Speed does not repeat the case just timed', () => {
   s.lastCase = 'T'; s.prevCase = 'H';
   const rng = seeded(3);
   for (let i = 0; i < 200; i++) assert.ok(!['T', 'H'].includes(C.pickSpeed(s, rng, T0 + DAY)));
+});
+
+test('every timed solve goes into the history: one summary per day, best time ever, count', () => {
+  const s = allMastered();
+  const day1 = T0 + DAY, day2 = T0 + 2 * DAY;
+  C.gradeSpeed(s, 'T', true, 2000, 14, day1);
+  C.gradeSpeed(s, 'T', true, 1400, 14, day1 + 60000);
+  C.gradeSpeed(s, 'T', true, 1750, 14, day2);
+  C.gradeSpeed(s, 'T', false, 0, 14, day2);           // a miss is not a timed solve
+  const cs = s.cases.T;
+  assert.deepEqual(cs.th, [[localDay(day1), 2, 700 + 1000, 1400], [localDay(day2), 1, 800, 1750]]);
+  assert.equal(cs.tn, 3);
+  assert.equal(cs.pb, 1400);
+  assert.equal(bestMs(cs), 1400);
+});
+
+test('the history keeps the last 60 practice days, and the best time beyond the last 12 times', () => {
+  const cs = { times: [], th: [], tn: 0, pb: 0 };
+  for (let i = 0; i < 80; i++) { addTime(cs, i === 3 ? 900 : 2000, 10); addHistory(cs, i === 3 ? 900 : 2000, 10, T0 + i * DAY); }
+  assert.equal(cs.th.length, HISTORY_DAYS);
+  assert.equal(cs.th[0][0], localDay(T0 + 20 * DAY));
+  assert.equal(cs.tn, 80);
+  assert.equal(bestMs(cs), 900, 'best ever, though no longer among the last 12');
+});
+
+test('typical speed: the median turns per second of the cases with a speed level', () => {
+  const s = allMastered();
+  assert.equal(C.typicalSpeed(s), null);
+  for (const [id, ms] of [['T', 2000], ['H', 1000], ['Ua', 4000]]) for (let i = 0; i < 3; i++) addTime(s.cases[id], ms, 10);
+  assert.equal(C.typicalSpeed(s), 5);                  // 5, 10 and 2.5 turns per second
 });

@@ -35,10 +35,10 @@ test('a case counts as learned at Solid by default; a saved choice is kept', () 
   assert.equal(sets.OLL.normalize({ cases: {}, settings: { introLevel: 3 } }).settings.introLevel, 3);
 });
 
-test('version 2 states are upgraded to 3 unchanged (3 only adds "longer" results to the history)', () => {
+test('version 2 states keep their history and times through the upgrades (3 adds "longer" results)', () => {
   const v2 = { v: 2, rep: 12, speedOpen: true, cases: { T: { active: true, level: 6, hist: '1101', times: [[1500, 14]] } } };
   const s = migrate(v2);
-  assert.equal(s.v, 3);
+  assert.equal(s.v, SCHEMA_VERSION);
   assert.equal(s.cases.T.hist, '1101');
   assert.deepEqual(s.cases.T.times, [[1500, 14]]);
   assert.equal(s.speedOpen, true);
@@ -55,4 +55,15 @@ test('an F2L pair solved with more moves counts as a miss, marked apart in the h
   assert.equal(C.lastMissRep(s.cases['5']), s.rep);
   C.grade(s, '5', false, t + 1000);
   assert.equal(s.cases['5'].hist, '20');
+});
+
+test('version 3 states get a speed history started from the times they keep', () => {
+  const v3 = { v: 3, cases: { T: { active: true, level: 8, times: [[1800, 14], [1500, 14], [1700, 14]] }, H: { active: true } } };
+  const s = migrate(v3);
+  assert.equal(s.v, 4);
+  assert.deepEqual(s.cases.T.th, []);
+  assert.equal(s.cases.T.tn, 3);
+  assert.equal(s.cases.T.pb, 1500);
+  assert.equal(s.cases.H.tn, 0);
+  assert.equal(s.cases.H.pb, 0);
 });

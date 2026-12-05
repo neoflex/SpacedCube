@@ -111,6 +111,19 @@ test('Speed practice: switch, time a solve with the pointer and the keyboard, gr
   await axe(page, 'case dialog with speed', a11y);
   await page.keyboard.press('Escape');
 
+  // The timed solve is in the history: the day's count and the Speed part of Progress.
+  const hist = await saved(page);
+  const timedCase = Object.values(hist.cases).find((c) => c.tn > 0);
+  soft(timedCase && timedCase.th.length, 'a daily summary for the timed case').toBe(1);
+  soft(timedCase && timedCase.pb, 'best time kept').toBeGreaterThan(0);
+  const day = Object.keys(hist.daily).sort().pop();
+  soft(hist.daily[day].sp && hist.daily[day].sp.n, 'the day counts one timed solve').toBe(1);
+  await page.click('#tab-progress');
+  await expect(page.locator('#ch-sp')).toHaveText('Speed per day');
+  await expect(page.locator('.tile', { hasText: 'Timed today' })).toContainText('1');
+  await axe(page, 'progress with speed', a11y);
+  await page.click('#tab-practice');
+
   // Back to Memory: the attempt counter and grade buttons return.
   await page.click('[data-action="mode"][data-p="memory"]');
   await expect(page.locator('.grades')).toBeVisible();

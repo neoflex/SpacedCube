@@ -115,6 +115,9 @@ export function snapshotToday() {
   const daily = state.daily || (state.daily = {});
   const d = daily[dayKey()] || (daily[dayKey()] = { n: 0, ok: 0 });
   d.b = b; d.act = act.length;
+  // Typical speed at the end of the day (median turns per second of the rated cases, x100).
+  const ty = C.speedReady(state) ? C.typicalSpeed(state) : null;
+  if (ty != null) d.ty = Math.round(ty * 100);
 }
 function trimDaily() {
   const keys = Object.keys(S.state.daily || {});

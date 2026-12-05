@@ -24,13 +24,17 @@ export function buildDays(state, range) {
   const first = new Date(keys[0] + 'T12:00:00');
   if (range === 0 || first > start) start = first;
   const out = [];
-  let carry = null;
-  for (const k of keys) if (k < dayKey(start.getTime()) && daily[k].b) carry = daily[k];
+  let carry = null, ty = null;
+  for (const k of keys) if (k < dayKey(start.getTime())) { if (daily[k].b) carry = daily[k]; if (daily[k].ty) ty = daily[k].ty; }
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
     const k = dayKey(d.getTime());
     const e = daily[k];
     if (e && e.b) carry = e;
-    out.push({ k, n: e ? e.n : 0, ok: e ? e.ok : 0, b: carry ? carry.b : [0, 0, 0, 0, 0], act: carry ? carry.act : 0 });
+    if (e && e.ty) ty = e.ty;
+    // Speed: the day's timed solves (sp: count, sum and best of turns per second x100) and the
+    // typical speed across cases at the end of the day (ty, carried over days without one).
+    const sp = e && e.sp && e.sp.n ? { n: e.sp.n, avg: e.sp.s / e.sp.n / 100, best: e.sp.b / 100 } : null;
+    out.push({ k, n: e ? e.n : 0, ok: e ? e.ok : 0, b: carry ? carry.b : [0, 0, 0, 0, 0], act: carry ? carry.act : 0, sp, ty: ty ? ty / 100 : null });
   }
   return out;
 }
@@ -115,6 +119,26 @@ function successChart() {
   return svg(H, 'Success rate per day', axes(n, H, 100, (v) => v + '%') + area + path + dots + hits);
 }
 
+// Speed per day: dots for the average turns per second of the day's timed solves, a line for the
+// typical speed across cases (median of their speed levels' turns per second).
+function speedChart() {
+  const n = data.length, H = 190, pw = W - PL - PR, ph = H - PT - PB;
+  const max = niceMax(Math.max(1, ...data.map((d) => Math.max(d.sp ? d.sp.avg : 0, d.ty || 0))));
+  const slot = pw / n;
+  const y = (v) => PT + ph - (ph * v) / max;
+  const line = data.map((d, i) => (d.ty ? { x: PL + slot * (i + 0.5), y: y(d.ty) } : null));
+  let path = '', run = [];
+  const flush = () => { if (run.length > 1) path += `<path d="M${run.map((p) => p.x + ',' + p.y).join('L')}" fill="none" stroke="var(--good)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`; run = []; };
+  line.forEach((p) => { if (p) run.push(p); else flush(); });
+  flush();
+  let dots = '', hits = '';
+  data.forEach((d, i) => {
+    if (d.sp) dots += `<circle cx="${PL + slot * (i + 0.5)}" cy="${y(d.sp.avg)}" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`;
+    hits += hit('sp', i, slot, ph);
+  });
+  return svg(H, 'Speed per day, in turns per second', axes(n, H, max, (v) => (Math.round(v * 10) / 10).toString()) + path + dots + hits);
+}
+
 function tipHtml(kind, i) {
   const { C } = S;
   const d = data[i];
@@ -123,13 +147,17 @@ function tipHtml(kind, i) {
     const rows = [4, 3, 2, 1, 0].filter((b) => d.b[b]).map((b) => `<span><i class="sw" style="background:var(--m${b})"></i>${C.BUCKETS[b]}</span><span>${d.b[b]}</span>`).join('');
     return `${head}<div class="tg">${rows || '<span>Nothing in practice</span><span></span>'}<span>In practice</span><span>${d.act}</span></div>`;
   }
+  if (kind === 'sp') {
+    const t = (v) => `${v.toFixed(1)}/s`;
+    return `${head}<div class="tg"><span>Timed solves</span><span>${d.sp ? d.sp.n : 0}</span>${d.sp ? `<span>Average</span><span>${t(d.sp.avg)}</span><span>Fastest</span><span>${t(d.sp.best)}</span>` : ''}<span>Typical</span><span>${d.ty ? t(d.ty) : '–'}</span></div>`;
+  }
   if (kind === 'at') return `${head}<div class="tg"><span>Attempts</span><span>${d.n}</span><span>Correct</span><span>${d.ok}</span></div>`;
   return `${head}<div class="tg"><span>Success</span><span>${d.n ? Math.round((100 * d.ok) / d.n) + '%' : 'no attempts'}</span><span>Attempts</span><span>${d.n}</span></div>`;
 }
 
 export function fillCharts() {
   if (!data.length) return;
-  const draw = { lv: levelChart, at: attemptsChart, sr: successChart };
+  const draw = { lv: levelChart, at: attemptsChart, sr: successChart, sp: speedChart };
   $$('.chartwrap[data-chart]').forEach((wrap) => {
     W = Math.max(260, Math.floor(wrap.clientWidth));
     const old = wrap.querySelector('svg'); if (old) old.remove();

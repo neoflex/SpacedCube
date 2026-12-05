@@ -4,7 +4,7 @@ import { solvedCube, applyMove, applyMoves } from './cube.js';
 import { parse, fmt, invert, toFaceTurns, simplify } from './notation.js';
 import { f2lIntact, llOriented, solvedFixed, topPattern, patKey, patKeys4, llSideKey, pllKeys, pllArrows, sideColors, pairKey, pairKeys, f2lOthersIntact, f2lView } from './inspect.js';
 import { MAX_LEVEL, MASTERED, INTERVALS, GAP_MS, bucketOf, BUCKETS, successRate, lastMissRep } from './scheduler.js';
-import { speedOf, addTime } from './speed.js';
+import { speedOf, addTime, addHistory, median } from './speed.js';
 import { PLL_DEF } from './cases-pll.js';
 import { OLL_DEF } from './cases-oll.js';
 import { SCHEMA_VERSION, migrate } from './schema.js';
@@ -177,7 +177,7 @@ export function makeSet(def) {
 
   function freshState() {
     const cases = {};
-    for (const id of CASE_IDS) cases[id] = { active: false, level: 0, n: 0, ok: 0, last: -1, lastTs: 0, hist: '', removed: false, lastMiss: -1, times: [] };
+    for (const id of CASE_IDS) cases[id] = { active: false, level: 0, n: 0, ok: 0, last: -1, lastTs: 0, hist: '', removed: false, lastMiss: -1, times: [], th: [], tn: 0, pb: 0 };
     return {
       v: SCHEMA_VERSION, rep: 0, cases, custom: {}, setupDone: false, lastCase: null, prevCase: null, speedOpen: false,
       settings: { autoIntro: true, introLevel: 5, randomPLL: true, showFirst: false, pool: 3, mode: 'memory' },
@@ -194,6 +194,8 @@ export function makeSet(def) {
     for (const id of CASE_IDS) {
       const cs = out.cases[id] = { ...f.cases[id], ...((s.cases || {})[id] || {}) };
       cs.times = Array.isArray(cs.times) ? cs.times.filter((t) => Array.isArray(t) && t[0] > 0 && t[1] > 0) : [];
+      cs.th = Array.isArray(cs.th) ? cs.th.filter((d) => Array.isArray(d) && typeof d[0] === 'string' && d[1] > 0) : [];
+      cs.tn = Number(cs.tn) || 0; cs.pb = Number(cs.pb) || 0;
     }
     out.lastCase = out.lastCase == null ? null : String(out.lastCase);
     out.prevCase = out.prevCase == null ? null : String(out.prevCase);
@@ -327,8 +329,13 @@ export function makeSet(def) {
     let level = s.cases[id].level;
     if (review) level = grade(s, id, ok, now, long);
     else { s.prevCase = s.lastCase; s.lastCase = id; }
-    if (ok && ms > 0 && turns > 0) addTime(s.cases[id], ms, turns);
+    if (ok && ms > 0 && turns > 0) { addTime(s.cases[id], ms, turns); addHistory(s.cases[id], ms, turns, now); }
     return { level, review };
+  }
+  // The set's typical speed: the median turns per second of the cases with a speed level (null if none).
+  function typicalSpeed(s) {
+    const tps = speedIds(s).map((id) => speedOf(s.cases[id])).filter(Boolean).map((sp) => sp.tps);
+    return tps.length ? median(tps) : null;
   }
 
   const orderIdx = Object.fromEntries(CASE_IDS.map((id, i) => [id, i]));
@@ -354,6 +361,6 @@ export function makeSet(def) {
     MAX_LEVEL, INTERVALS, BUCKETS, bucketOf, lastMissRep, sortWeakest, sortRecentMisses,
     GAP_MS, dueRatio, nextLevelAt: (cs) => (cs.lastTs ? cs.lastTs + GAP_MS[cs.level] : 0),
     freshState, normalize, weightOf, extraFactor, activeIds, dueIds, isDue,
-    MASTERED, isMastered, masteredCount, speedReady, openSpeedIfReady, speedIds, pickSpeed, gradeSpeed, nextDueAt, pickNext, nextToIntroduce, blockers, shouldIntroduce, introduce, grade,
+    MASTERED, isMastered, masteredCount, speedReady, openSpeedIfReady, speedIds, pickSpeed, gradeSpeed, typicalSpeed, nextDueAt, pickNext, nextToIntroduce, blockers, shouldIntroduce, introduce, grade,
   };
 }
