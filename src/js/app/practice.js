@@ -156,6 +156,21 @@ export function speedText(L) {
 }
 export const tpsText = (tps) => `${tps.toFixed(1)} turns per second`;
 
+// Speed: drill the case just timed with a new scramble, instead of the next one picked. Repeats
+// improve execution fastest. A repeat is an ordinary Speed attempt: its time counts, and as the case
+// is not due it leaves the memory level alone.
+export function sameAgain() {
+  const L = S.lastResult;
+  if (!S.paused || !L || !L.speed || !S.state.cases[L.id].active) return;
+  S.current = makeCurrent(L.id, { again: true });
+  S.paused = false;
+  render();
+  focusSoon('#scramble-text');
+  announce(`${label(L.id)} again. New scramble.`);
+}
+const againButton = () => (S.lastResult && S.lastResult.speed && isSpeed()
+  ? `<button type="button" class="btn againbtn" data-action="again">Same case again ${kbd('A')}</button>` : '');
+
 // Leaves the pause after a grade and shows the next scramble.
 export function nextScramble() {
   if (!S.paused) return;
@@ -410,7 +425,7 @@ export function practiceView() {
       <p class="hint">Hold yellow on top and green in front, apply the scramble to a solved cube, then ${solveText}.</p>
       ${answerView()}`}
       <div class="thumbbar">
-        ${S.paused ? `<button type="button" class="nextbtn" id="next-btn" data-action="next">Next scramble ${ICON.next} ${kbd('→')}</button>`
+        ${S.paused ? `<button type="button" class="nextbtn" id="next-btn" data-action="next">Next scramble ${ICON.next} ${kbd('→')}</button>${againButton()}`
           : current.speed && current.timer.phase !== 'done' ? timerBar() : current.compare ? `${current.speed ? timeResult() : ''}${compareView()}` : `${current.speed ? timeResult() : ''}<div class="grades" role="group" aria-label="How did it go?">
           <button type="button" class="grade miss" data-action="grade" data-ok="0">${ICON.x}Missed ${kbd('←')}</button>
           <button type="button" class="grade hit" data-action="grade" data-ok="1" aria-describedby="grade-note">${ICON.ok}${helped ? 'Solved with help' : C.kind === 'f2l' ? 'Solved' : 'Got it'} ${kbd('→')}</button>
@@ -543,6 +558,7 @@ onAction({
   hint: () => askHint(),
   'hint-yes': () => giveHint(),
   next: () => nextScramble(),
+  again: () => sameAgain(),
   'show-case': () => showCaseOnly(),
   grade: (el) => (el.dataset.ok === '1' ? solved() : gradeCurrent(false)),
   'cmp-yes': () => gradeCurrent(true),

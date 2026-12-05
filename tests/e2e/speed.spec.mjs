@@ -129,3 +129,29 @@ test('Speed practice: switch, time a solve with the pointer and the keyboard, gr
   await expect(page.locator('.grades')).toBeVisible();
   soft(a11y, 'accessibility (axe)').toEqual([]);
 });
+
+test('Speed: Same case again drills the case just timed, with a new scramble', async ({ page }) => {
+  await page.goto(server.url);
+  await page.click('[data-action="mode"][data-p="speed"]');
+  const solve = async () => {
+    await page.click('#timer-start');
+    await page.waitForTimeout(350);
+    await page.mouse.click(20, 20);
+    await page.click('[data-action="grade"][data-ok="1"]');
+    await expect(page.locator('.pausebox')).toBeVisible();
+  };
+  await solve();
+  const first = await saved(page);
+  const id = first.lastCase;
+  await expect(page.locator('[data-action="again"]')).toBeVisible();
+  await page.click('[data-action="again"]');
+  await expect(page.locator('#timer-start')).toBeVisible();
+  expect(await focused(page)).toBe('scramble-text');
+  await solve();
+  const second = await saved(page);
+  expect(second.lastCase, 'the same case again').toBe(id);
+  expect(second.cases[id].times.length).toBe(first.cases[id].times.length + 1);
+  // Keyboard: A after a solve.
+  await page.keyboard.press('a');
+  await expect(page.locator('#timer-start')).toBeVisible();
+});

@@ -4,7 +4,7 @@ import { S } from './state.js';
 import { target } from './util.js';
 import { viewerKey } from './viewer3d.js';
 import { closeDialog } from './dialog.js';
-import { askReveal, confirmReveal, askHint, showCaseOnly, cancelAsk, gradeCurrent, doUndo, nextScramble, solved, cancelCompare } from './practice.js';
+import { askReveal, confirmReveal, askHint, showCaseOnly, cancelAsk, gradeCurrent, doUndo, nextScramble, solved, cancelCompare, sameAgain } from './practice.js';
 import { watchCurrent } from './viewer3d.js';
 import { settingChanged } from './options.js';
 import { viewerSpeed } from './viewer3d.js';
@@ -37,6 +37,7 @@ export function listenKeys() {
     const onControl = t.closest('button, a, summary');
     // After a grade, every grading key moves on to the next scramble instead of grading it unseen.
     if (S.paused) {
+      if ((e.key === 'a' || e.key === 'A') && S.lastResult && S.lastResult.speed) { e.preventDefault(); sameAgain(); return; }
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'n' || e.key === 'N' || (e.key === ' ' && !onControl)) { e.preventDefault(); nextScramble(); }
       return;
     }

@@ -180,3 +180,5 @@
 .compare .cmp-q { margin: 0; font-weight: 600; text-align: center; }
 .compare .alg { justify-self: center; }
 .compare .gradenote .linkbtn { margin-left: 6px; }
+/* Speed: drill the same case again, under Next scramble. */
+.againbtn { justify-self: center; }

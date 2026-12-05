@@ -68,7 +68,7 @@ export function optionsView() {
       ${opt('o-celebrate', 'celebrate', S.celebrate, 'Confetti on a level up',
         'A short burst of confetti when a case moves up a level, and more when it reaches Familiar, Solid or Mastered. Never shown when your system asks for reduced motion.')}
       ${opt('o-shortcuts', 'shortcuts', S.shortcuts, 'Single-key shortcuts',
-        'While practising: right arrow for Got it, left arrow for Missed, Space to show the algorithm, C to show the case, H for a hint, W to watch it in 3D, Ctrl+Z to undo. In Speed practice, Space starts the timer and any key stops it. Turn them off if they get in the way of speech input or other assistive tools. Every action also has a button.')}
+        'While practising: right arrow for Got it, left arrow for Missed, Space to show the algorithm, C to show the case, H for a hint, W to watch it in 3D, Ctrl+Z to undo. In Speed practice, Space starts the timer, any key stops it, and A after a solve gives the same case again. Turn them off if they get in the way of speech input or other assistive tools. Every action also has a button.')}
     </section>
     <section class="card prose" aria-labelledby="o-how">
       <h2 id="o-how">How cases are picked</h2>
