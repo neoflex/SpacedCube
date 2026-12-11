@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sets, turnCount, speedOf, addTime, addHistory, bestMs, median, migrate, localDay, TIMES_KEPT, RATED_AFTER, HISTORY_DAYS, SCHEMA_VERSION } from '../../src/js/core/index.js';
+import { sets, turnCount, speedOf, addTime, addHistory, bestMs, median, migrate, localDay, overheadOf, execTps, dayTps, TIMES_KEPT, RATED_AFTER, HISTORY_DAYS, SCHEMA_VERSION } from '../../src/js/core/index.js';
 
 const C = sets.PLL;
 const DAY = 24 * 3600 * 1000;
@@ -136,7 +136,7 @@ test('every timed solve goes into the history: one summary per day, best time ev
   C.gradeSpeed(s, 'T', true, 1750, 14, day2);
   C.gradeSpeed(s, 'T', false, 0, 14, day2);           // a miss is not a timed solve
   const cs = s.cases.T;
-  assert.deepEqual(cs.th, [[localDay(day1), 2, 700 + 1000, 1400], [localDay(day2), 1, 800, 1750]]);
+  assert.deepEqual(cs.th, [[localDay(day1), 2, 700 + 1000, 1400, 3400, 28], [localDay(day2), 1, 800, 1750, 1750, 14]]);
   assert.equal(cs.tn, 3);
   assert.equal(cs.pb, 1400);
   assert.equal(bestMs(cs), 1400);
@@ -156,4 +156,40 @@ test('typical speed: the median turns per second of the cases with a speed level
   assert.equal(C.typicalSpeed(s), null);
   for (const [id, ms] of [['T', 2000], ['H', 1000], ['Ua', 4000]]) for (let i = 0; i < 3; i++) addTime(s.cases[id], ms, 10);
   assert.equal(C.typicalSpeed(s), 5);                  // 5, 10 and 2.5 turns per second
+});
+
+// Cases timed at 3 turns per second of execution plus a fixed 1.2 s.
+const timed = (turns, ohMs = 1200, tps = 3) => { const cs = { times: [] }; for (let i = 0; i < 5; i++) addTime(cs, ohMs + (turns * 1000) / tps, turns); return cs; };
+
+test('the overhead is measured from your times across cases of different lengths', () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) <= 2, `${a} is not about ${b}`); // times are whole ms
+  near(overheadOf([timed(7), timed(11), timed(17)]), 1200);
+  near(overheadOf([timed(7, 400), timed(12, 400), timed(20, 400)]), 400);
+});
+
+test('no overhead until 3 cases of clearly different lengths are timed, never more than 2.5 s', () => {
+  assert.equal(overheadOf([timed(7), timed(17)]), 0, 'two cases');
+  assert.equal(overheadOf([timed(12), timed(13), timed(14)]), 0, 'lengths too close');
+  assert.equal(overheadOf([{ times: [[3000, 7]] }, timed(11), timed(17)]), 0, 'a case with too few times does not count');
+  assert.equal(overheadOf([timed(7, 4000), timed(11, 4000), timed(17, 4000)]), 2500);
+});
+
+test('turns per second without the overhead: short and long algorithms compare fairly', () => {
+  const oh = overheadOf([timed(7), timed(11), timed(17)]);
+  const short = speedOf(timed(7), oh), long = speedOf(timed(17), oh);
+  assert.ok(Math.abs(short.tps - 3) < 0.01 && Math.abs(long.tps - 3) < 0.01, `${short.tps} ${long.tps}`);
+  assert.ok(speedOf(timed(7)).tps < speedOf(timed(17)).tps, 'with the overhead, the short one looks slower');
+  assert.ok(Math.abs(execTps(1000, 10, 900) - 10000 / 300) < 1e-9, 'at least 30% of the time is kept');
+});
+
+test('history days give turns per second with the current overhead; older days as recorded', () => {
+  const cs = { times: [], th: [] };
+  addHistory(cs, 3533, 7, T0); addHistory(cs, 3533, 7, T0 + 1000);   // 7 turns: 1.2 s + 2.33 s
+  assert.ok(Math.abs(dayTps(cs.th[0], 1200) - 3) < 0.01);
+  assert.equal(dayTps(['2026-12-01', 2, 900, 2100]), 4.5, 'a day saved before version 5');
+  // The set level: overhead() and speedFor() use the set's own times.
+  const s = allMastered();
+  for (const [id, n] of [['H', 7], ['T', 14], ['Na', 21]]) for (let i = 0; i < 5; i++) addTime(s.cases[id], 1200 + (n * 1000) / 3, n);
+  assert.ok(Math.abs(C.overhead(s) - 1200) <= 2);
+  assert.ok(Math.abs(C.speedFor(s, 'H').tps - 3) < 0.01);
 });

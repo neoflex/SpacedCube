@@ -1,5 +1,6 @@
 // Progress charts: SVG drawn at the container's real width so text keeps its true size.
 // Mouse and touch show a tooltip; the same numbers are in the table below the charts.
+import * as K from '../core/index.js';
 import { S } from './state.js';
 import { $, $$, esc, dayKey, fmtDay, target } from './util.js';
 
@@ -24,6 +25,7 @@ export function buildDays(state, range) {
   const first = new Date(keys[0] + 'T12:00:00');
   if (range === 0 || first > start) start = first;
   const out = [];
+  const oh = S.C.overhead(state);
   let carry = null, ty = null;
   for (const k of keys) if (k < dayKey(start.getTime())) { if (daily[k].b) carry = daily[k]; if (daily[k].ty) ty = daily[k].ty; }
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
@@ -33,7 +35,12 @@ export function buildDays(state, range) {
     if (e && e.ty) ty = e.ty;
     // Speed: the day's timed solves (sp: count, sum and best of turns per second x100) and the
     // typical speed across cases at the end of the day (ty, carried over days without one).
-    const sp = e && e.sp && e.sp.n ? { n: e.sp.n, avg: e.sp.s / e.sp.n / 100, best: e.sp.b / 100 } : null;
+    // Without the overhead where the day holds the sums (since version 5), else as recorded.
+    const sp = e && e.sp && e.sp.n ? {
+      n: e.sp.n,
+      avg: e.sp.ms ? (e.sp.t * 1000) / Math.max(e.sp.ms - e.sp.n * oh, e.sp.ms * 0.3) : e.sp.s / e.sp.n / 100,
+      best: e.sp.bx ? K.execTps(e.sp.bx[0], e.sp.bx[1], oh) : e.sp.b / 100,
+    } : null;
     out.push({ k, n: e ? e.n : 0, ok: e ? e.ok : 0, b: carry ? carry.b : [0, 0, 0, 0, 0], act: carry ? carry.act : 0, sp, ty: ty ? ty / 100 : null });
   }
   return out;

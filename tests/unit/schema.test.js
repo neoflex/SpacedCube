@@ -60,10 +60,17 @@ test('an F2L pair solved with more moves counts as a miss, marked apart in the h
 test('version 3 states get a speed history started from the times they keep', () => {
   const v3 = { v: 3, cases: { T: { active: true, level: 8, times: [[1800, 14], [1500, 14], [1700, 14]] }, H: { active: true } } };
   const s = migrate(v3);
-  assert.equal(s.v, 4);
+  assert.equal(s.v, SCHEMA_VERSION);
   assert.deepEqual(s.cases.T.th, []);
   assert.equal(s.cases.T.tn, 3);
   assert.equal(s.cases.T.pb, 1500);
   assert.equal(s.cases.H.tn, 0);
   assert.equal(s.cases.H.pb, 0);
+});
+
+test('version 4 states upgrade to 5 unchanged (5 adds sums to new history days)', () => {
+  const v4 = { v: 4, cases: { T: { th: [['2026-12-01', 2, 900, 2100]], tn: 2, pb: 2100 } } };
+  const s = migrate(v4);
+  assert.equal(s.v, 5);
+  assert.deepEqual(s.cases.T.th, [['2026-12-01', 2, 900, 2100]]);
 });

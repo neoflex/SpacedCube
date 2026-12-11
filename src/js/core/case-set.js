@@ -4,7 +4,7 @@ import { solvedCube, applyMove, applyMoves } from './cube.js';
 import { parse, fmt, invert, toFaceTurns, simplify } from './notation.js';
 import { f2lIntact, llOriented, solvedFixed, topPattern, patKey, patKeys4, llSideKey, pllKeys, pllArrows, sideColors, pairKey, pairKeys, f2lOthersIntact, f2lView } from './inspect.js';
 import { MAX_LEVEL, MASTERED, INTERVALS, GAP_MS, bucketOf, BUCKETS, successRate, lastMissRep } from './scheduler.js';
-import { speedOf, addTime, addHistory, median } from './speed.js';
+import { speedOf, addTime, addHistory, median, overheadOf } from './speed.js';
 import { PLL_DEF } from './cases-pll.js';
 import { OLL_DEF } from './cases-oll.js';
 import { SCHEMA_VERSION, migrate } from './schema.js';
@@ -313,7 +313,8 @@ export function makeSet(def) {
     let pool = fresh(speedIds(s));
     if (!pool.length) pool = speedIds(s);
     if (!pool.length) return pickNext(s, rng, now);
-    return weighted(pool, (id) => { const sp = speedOf(s.cases[id]); const tps = sp ? Math.max(0.5, sp.tps) : 2; return 1 / (tps * tps); }, rng);
+    const oh = overhead(s);
+    return weighted(pool, (id) => { const sp = speedOf(s.cases[id], oh); const tps = sp ? Math.max(0.5, sp.tps) : 2; return 1 / (tps * tps); }, rng);
   }
   function weighted(ids, wOf, rng) {
     const w = ids.map(wOf);
@@ -332,9 +333,14 @@ export function makeSet(def) {
     if (ok && ms > 0 && turns > 0) { addTime(s.cases[id], ms, turns); addHistory(s.cases[id], ms, turns, now); }
     return { level, review };
   }
+  // Your fixed cost per timed solve (ms), estimated from this set's times; see speed.js.
+  const overhead = (s) => overheadOf(CASE_IDS.map((id) => s.cases[id]));
+  // A case's speed, without the overhead.
+  const speedFor = (s, id) => speedOf(s.cases[id], overhead(s));
   // The set's typical speed: the median turns per second of the cases with a speed level (null if none).
   function typicalSpeed(s) {
-    const tps = speedIds(s).map((id) => speedOf(s.cases[id])).filter(Boolean).map((sp) => sp.tps);
+    const oh = overhead(s);
+    const tps = speedIds(s).map((id) => speedOf(s.cases[id], oh)).filter(Boolean).map((sp) => sp.tps);
     return tps.length ? median(tps) : null;
   }
 
@@ -361,6 +367,6 @@ export function makeSet(def) {
     MAX_LEVEL, INTERVALS, BUCKETS, bucketOf, lastMissRep, sortWeakest, sortRecentMisses,
     GAP_MS, dueRatio, nextLevelAt: (cs) => (cs.lastTs ? cs.lastTs + GAP_MS[cs.level] : 0),
     freshState, normalize, weightOf, extraFactor, activeIds, dueIds, isDue,
-    MASTERED, isMastered, masteredCount, speedReady, openSpeedIfReady, speedIds, pickSpeed, gradeSpeed, typicalSpeed, nextDueAt, pickNext, nextToIntroduce, blockers, shouldIntroduce, introduce, grade,
+    MASTERED, isMastered, masteredCount, speedReady, openSpeedIfReady, speedIds, pickSpeed, gradeSpeed, typicalSpeed, overhead, speedFor, nextDueAt, pickNext, nextToIntroduce, blockers, shouldIntroduce, introduce, grade,
   };
 }

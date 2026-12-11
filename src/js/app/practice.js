@@ -61,13 +61,13 @@ export function gradeCurrent(ok, long = false) {
   const id = current.id;
   const now = Date.now();
   const prevLevel = state.cases[id].level;
-  const prevSpeed = K.speedOf(state.cases[id]);
+  const prevSpeed = C.speedFor(state, id);
   let level, review = true, speed = null;
   if (current.speed) {
     const turns = K.turnCount(algFor(id));
     const ms = ok ? current.timer.ms : 0;
     ({ level, review } = C.gradeSpeed(state, id, ok, ms, turns, now, long));
-    const sp = K.speedOf(state.cases[id]);
+    const sp = C.speedFor(state, id);
     speed = { ms, turns, prev: prevSpeed ? prevSpeed.level : null, level: sp ? sp.level : null };
   } else {
     level = C.grade(state, id, ok, now, long);
@@ -79,8 +79,10 @@ export function gradeCurrent(ok, long = false) {
   today.n += 1; if (ok) today.ok += 1;
   // The day's timed solves for the Speed chart: count, sum and best of turns per second (x100).
   if (speed && speed.ms) {
-    const sp = today.sp || (today.sp = { n: 0, s: 0, b: 0 }), t = K.tps100(speed.ms, speed.turns);
-    sp.n += 1; sp.s += t; sp.b = Math.max(sp.b, t);
+    // Also the sums of times and turns, and the fastest solve, so the day's speed can leave out the overhead.
+    const sp = today.sp || (today.sp = { n: 0, s: 0, b: 0, ms: 0, t: 0 }), t = K.tps100(speed.ms, speed.turns);
+    if (t > sp.b) sp.bx = [Math.round(speed.ms), speed.turns];
+    sp.n += 1; sp.s += t; sp.b = Math.max(sp.b, t); sp.ms = (sp.ms || 0) + Math.round(speed.ms); sp.t = (sp.t || 0) + speed.turns;
   }
   S.lastResult = { id, ok, level, prevLevel, hinted, review, speed, long };
   save();
@@ -146,8 +148,8 @@ export function speedText(L) {
   const cs = state.cases[L.id];
   const parts = [];
   if (L.speed.ms) {
-    parts.push(`${fmtSec(L.speed.ms)} s, ${tpsText((L.speed.turns * 1000) / L.speed.ms)}.`);
-    const sp = K.speedOf(cs);
+    parts.push(`${fmtSec(L.speed.ms)} s, ${tpsText(K.execTps(L.speed.ms, L.speed.turns, C.overhead(state)))}.`);
+    const sp = C.speedFor(state, L.id);
     const left = K.RATED_AFTER - cs.times.length;
     parts.push(sp ? `Speed ${sp.level}: ${tpsText(sp.tps)} over your last ${Math.min(cs.times.length, K.MEDIAN_OF)} solves.`
       : `${left} more timed solve${left === 1 ? '' : 's'} for a speed level.`);
@@ -465,7 +467,7 @@ function timerScreen() {
 function timeResult() {
   const t = S.current.timer;
   const turns = K.turnCount(algFor(S.current.id));
-  return `<div class="timeres"><p class="timeres-time"><b>${fmtSec(t.ms)} s</b><span>${tpsText((turns * 1000) / t.ms)}</span></p>
+  return `<div class="timeres"><p class="timeres-time"><b>${fmtSec(t.ms)} s</b><span>${tpsText(K.execTps(t.ms, turns, S.C.overhead(S.state)))}</span></p>
     <button type="button" class="linkbtn" data-action="retime">False start: time it again</button></div>`;
 }
 
@@ -538,7 +540,7 @@ function speedRail() {
     return `<section class="card" aria-labelledby="rail-speed">${head}
       <p class="muted" style="margin:8px 0 0;font-size:13px">Timed practice to get faster opens once all ${N} ${C.name} cases are Mastered. Now ${m} of ${N}.</p></section>`;
   }
-  const rated = C.speedIds(state).map((id) => ({ id, sp: K.speedOf(state.cases[id]) })).filter((r) => r.sp);
+  const rated = C.speedIds(state).map((id) => ({ id, sp: C.speedFor(state, id) })).filter((r) => r.sp);
   if (!rated.length) {
     return `<section class="card" aria-labelledby="rail-speed">${head}
       <p class="muted" style="margin:8px 0 0;font-size:13px">No speed levels yet. A case gets one after ${K.RATED_AFTER} timed solves.</p></section>`;

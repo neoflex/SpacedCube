@@ -4,7 +4,7 @@
 // To change the format: bump SCHEMA_VERSION and add STEPS[old] that turns a version-old state
 // into a version-old+1 state. Never edit a step once released: old backups still go through it.
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 /** @type {Record<number, (s: any) => any>} */
 const STEPS = {
@@ -26,6 +26,9 @@ const STEPS = {
       return [id, { ...cs, th: [], tn: ms.length, pb: ms.length ? Math.min(...ms) : 0 }];
     })),
   }),
+  // 5: speed history days also hold the sum of times and of turns ([day, solves, tps x100, best ms,
+  // sum ms, sum turns]), so turns per second can leave out the measured overhead. Older days keep 4.
+  4: (s) => ({ ...s }),
 };
 
 /** A state written by a newer version of the app: this version must not read or overwrite it. */

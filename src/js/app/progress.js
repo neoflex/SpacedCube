@@ -75,7 +75,15 @@ function speedPart(state, days, card) {
       <li class="card tile"><span>Timed today</span><b>${today && today.sp ? today.sp.n : 0}</b><small>${today && today.sp ? `average ${today.sp.avg.toFixed(1)} turns per second` : 'no timed solves yet'}</small></li>
       <li class="card tile"><span>Fastest, 7 days</span><b>${best != null ? tps(best) : '–'}</b><small>${best != null ? 'turns per second, one solve' : 'no timed solves'}</small></li>
     </ul>
+    <p class="muted oh-note">${overheadText(state)}</p>
     ${card('sp', 'Speed per day', 'Dots: average turns per second of the day\'s timed solves. Line: your typical speed across cases.')}`;
+}
+
+// What the turns per second leave out: the measured time to start and stop the timer.
+function overheadText(state) {
+  const oh = S.C.overhead(state);
+  if (oh > 0) return `Starting and stopping the timer takes you about ${(oh / 1000).toFixed(1)} s on every solve. Turns per second leave it out, so short and long algorithms compare fairly. Your times are shown as measured.`;
+  return `Turns per second still include starting and stopping the timer. Once ${K.OVERHEAD_MIN_CASES} cases of clearly different lengths have a speed level, that time is measured and left out.`;
 }
 
 onAction({

@@ -67,7 +67,8 @@ export function renderDialog() {
 function historyChart(cs) {
   const th = cs.th || [];
   if (th.length < 2) return '';
-  const pts = th.map(([day, n, sum]) => ({ day, v: sum / n / 100 }));
+  const oh = S.C.overhead(S.state);
+  const pts = th.map((e) => ({ day: e[0], v: K.dayTps(e, oh) }));
   const W = 300, H = 72, P = 6;
   const lo = Math.min(...pts.map((p) => p.v)), hi = Math.max(...pts.map((p) => p.v));
   const span = Math.max(0.5, hi - lo);
@@ -87,7 +88,7 @@ function speedSection(id) {
   const { C, state } = S;
   const cs = state.cases[id];
   if (!C.speedReady(state) && !cs.times.length) return '';
-  const sp = K.speedOf(cs);
+  const sp = C.speedFor(state, id);
   const turns = K.turnCount(algFor(id));
   const times = cs.times.map(([ms]) => fmtSec(ms)).join(', ');
   const notes = [`${turns} turns in your algorithm.${cs.tn ? ` ${cs.tn} timed solve${cs.tn === 1 ? '' : 's'} in all.` : ''}`];
